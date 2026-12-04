@@ -39,8 +39,8 @@ departments. See my [publications]({{ '/publications/' | relative_url }}) for de
 
 All degrees from The Hong Kong University of Science and Technology (HKUST).
 
-| Degree | Field & notes                                                                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ph.D.  | Industrial Engineering & Logistics Management. Thesis: _Online Decision Analytics with Deep Learning: Non-Invasive Fever Screening_ (supervisor: Prof. Richard H. Y. So). |
-| M.Sc.  | Telecommunication.                                                                                                                                                        |
-| B.Eng. | Electronic Engineering (Information & Communications). Summer 2012 exchange, Sungkyunkwan University.                                                                     |
+| Degree | Field & notes                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Ph.D.  | Industrial Engineering & Logistics Management. Thesis: _Online Decision Analytics with Deep Learning: Non-Invasive Fever Screening_. |
+| M.Sc.  | Telecommunication.                                                                                                                   |
+| B.Eng. | Electronic Engineering (Information & Communications). Sungkyunkwan University (Summer exchange).                                    |

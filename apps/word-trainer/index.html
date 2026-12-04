@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word trainer for our class — MVP mock-up (presentation · iPhone)</title>
+<!-- Presentation edition — nick's version, 2026-11-23. Polished counterpart of
+     ../word-trainer.html, shown in an iPhone frame and themed for learning: muted blues,
+     soft greens and high-contrast neutrals. Three tabs: Practice (flip cards + quiz, plus a
+     book-shelf gamification card — practise AND finish a quiz on the same day to earn the
+     day's book), Add a word (a difficulty picker — Primary / Middle / High / University / Work —
+     governs one-tap common-word lists, every suggested word carrying its real corpus frequency,
+     uncommon words at the far end; typed words are looked up in an offline mini-dictionary derived
+     from the checked lists — a real app checks a real dictionary, and unknown words are declined,
+     never added unchecked. Roadmap for the real version: a built-in mini dictionary of the most
+     common words, plus an online-dictionary API (to be built) for words the mini dictionary
+     does not know), and a Dashboard tab keeping the bookshelf contents — every
+     book stores the day's practised words for looking back, with a top-3-tricky-words button
+     built from quiz mistake counts; a scoreboard vs friends and family (nicknames/roles only,
+     never real names — course privacy rule) sits below. Still a MOCK: in-memory bank, fixed
+     question order (deterministic), offline, opens straight from the file. NOT canonical until
+     the build-course-proposal is accepted. -->
+<style>
+  :root{
+    /* learning palette: muted blue · soft green · high-contrast neutrals */
+    --bg:#F6F9FA; --card:#FFFFFF;
+    --ink:#1C2830; --muted:#5D6E79; --line:#D9E2E7;
+    --blue:#3E5F82; --blue-soft:#E1EAF2; --blue-line:#B9CCDD;
+    --green:#3F7351; --green-soft:#E1EFE6; --green-line:#BCD9C6;
+    --rust:#A4523C;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
+    font-family:Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.45;
+    background:#fff}
+
+  /* ---- iPhone frame ---- */
+  .device{width:min(400px,96vw); background:#101014; border-radius:58px; padding:11px; position:relative;
+    box-shadow:0 30px 70px rgba(28,40,48,.32), 0 4px 14px rgba(28,40,48,.2), inset 0 0 0 2.5px #33333c}
+  .screen{background:var(--bg); border-radius:47px; overflow:hidden; height:min(780px,86vh); display:flex; flex-direction:column; position:relative}
+  .sbar{flex:none; height:48px; position:relative; display:flex; align-items:center; justify-content:space-between;
+    padding:14px 26px 0; color:var(--ink)}
+  .sbar .time{font-size:14px; font-weight:800; letter-spacing:.02em}
+  .sbar .island{position:absolute; left:50%; top:11px; transform:translateX(-50%); width:98px; height:27px; border-radius:15px; background:#0b0b0e}
+  .sbar svg{display:block}
+  .content{flex:1; overflow-y:auto; padding:0 16px 12px; scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .navbar{flex:none; text-align:center; padding:2px 16px 8px}
+  .navbar h1{margin:0; font-size:17px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .navbar .navsub{margin:1px 0 0; font-size:11.5px; color:var(--muted)}
+  .caption{max-width:420px; margin:16px auto 0; text-align:center; font-size:12px; color:#64757f; line-height:1.5}
+
+  /* bottom tab bar */
+  .tabbar{flex:none; display:flex; border-top:1px solid var(--line); background:var(--card); padding:6px 8px 6px}
+  .tabbar button{flex:1; font:inherit; font-size:10.5px; font-weight:700; color:var(--muted); background:none;
+    border:none; border-radius:10px; padding:5px 0 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px}
+  .tabbar button svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .tabbar button.on{color:var(--blue)}
+  .hbar{flex:none; height:20px; display:grid; place-items:center; background:var(--card)}
+  .hbar i{width:118px; height:5px; border-radius:3px; background:rgba(28,40,48,.28)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 14px 16px; margin-bottom:12px}
+  .panelhead{font-size:13px; font-weight:800; color:var(--ink); margin:0 0 2px; text-align:left}
+  .panelsub{font-size:11.5px; color:var(--muted); margin:0 0 10px; text-align:left}
+
+  .seg{display:flex; gap:6px; justify-content:center; margin-bottom:16px; background:var(--blue-soft); border-radius:14px; padding:5px}
+  .seg button{flex:1; font:inherit; font-size:14px; font-weight:800; cursor:pointer; border-radius:11px; padding:12px 0;
+    color:var(--muted); background:transparent; border:none}
+  .seg button.on{background:var(--card); color:var(--blue); box-shadow:0 1px 4px rgba(28,40,48,.12)}
+
+  /* flip card — fixed height so flip/quiz views keep the card the same size */
+  .flash{max-width:320px; margin:0 auto}
+  #flipPanel,#quizPanel{min-height:302px}
+  .fcard{background:var(--blue-soft); border:1.5px solid var(--blue-line); border-radius:18px; height:240px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; padding:22px 18px;
+    text-align:center}
+  .fcard .w{font-size:31px; font-weight:800; color:var(--ink)}
+  .fcard .hint{font-size:12px; color:var(--muted); margin-top:11px}
+  .fcard .m{font-size:18px; font-weight:600; color:var(--ink); line-height:1.5}
+  .fnav{display:flex; gap:10px; justify-content:center; align-items:center; margin-top:14px}
+  .fnav button{font:inherit; font-size:14px; font-weight:700; color:var(--blue); background:var(--card);
+    border:1px solid var(--blue-line); border-radius:11px; padding:10px 20px; cursor:pointer}
+  .fnav .count{font-size:13px; color:var(--muted)}
+
+  /* quiz */
+  .qq{font-size:17px; font-weight:700; margin:4px 0 14px; text-align:left; line-height:1.45}
+  .choices{display:flex; flex-direction:column; gap:10px}
+  .choices button{font:inherit; font-size:15px; text-align:left; background:var(--card); border:1px solid var(--line);
+    border-radius:13px; padding:14px 15px; cursor:pointer; color:var(--ink); line-height:1.4}
+  .choices button:hover{background:var(--blue-soft)}
+  .choices button:disabled{cursor:default}
+  .choices button.right{background:var(--green-soft); border-color:var(--green-line); color:var(--green); font-weight:800}
+  .choices button.wrongpick{background:#F4E4DE; border-color:#DFC0B4; color:var(--rust)}
+  .qprog{font-size:12.5px; color:var(--muted); margin-top:13px}
+  .endline{font-size:16px; font-weight:800; margin:6px 0}
+  button.again{font:inherit; font-size:14px; font-weight:800; color:#fff; background:var(--blue);
+    border:none; border-radius:11px; padding:11px 22px; cursor:pointer; margin-top:8px}
+
+  /* add-a-word form */
+  .addform label{display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin:8px 0 3px; text-align:left}
+  .addform input{font:inherit; width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 11px; background:#fff; color:var(--ink)}
+  #nsave{font:inherit; font-size:13.5px; font-weight:800; color:#fff; background:var(--green);
+    border:none; border-radius:10px; padding:10px 18px; cursor:pointer; margin-top:12px}
+  .addform .added{font-size:12px; font-weight:700; color:var(--green); min-height:16px; margin-top:7px}
+  .addform .added.miss{color:var(--rust)}
+
+  /* dashboard */
+  .mechip{font-size:12px; font-weight:800; color:var(--blue); background:var(--blue-soft); border-radius:10px;
+    padding:8px 12px; margin-bottom:12px; text-align:left}
+  .drow{display:grid; grid-template-columns:30px 92px 1fr 44px; gap:8px; align-items:center; padding:7px 0;
+    border-bottom:1px dashed var(--line)}
+  .drow:last-child{border-bottom:none}
+  .drow .medal{font-size:14px; text-align:center}
+  .drow .who{font-size:13px; font-weight:700; color:var(--ink); text-align:left}
+  .drow .bar{height:10px; background:var(--blue-soft); border-radius:99px; overflow:hidden}
+  .drow .bar i{display:block; height:100%; background:var(--blue); border-radius:99px}
+  .drow.me .bar i{background:var(--green)}
+  .drow .sc{font-size:11.5px; font-weight:800; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums}
+  .drow.me .who{color:var(--green)}
+  .dashnote{font-size:10.5px; color:var(--muted); margin-top:9px; text-align:left}
+
+  /* bookshelf page (third tab) */
+  .shelfgrid{display:flex; flex-wrap:wrap; gap:9px}
+  button.book{font:inherit; width:66px; height:76px; cursor:pointer}
+  .book.sel{background:var(--card); border-color:var(--blue); box-shadow:0 1px 5px rgba(28,40,48,.16)}
+  .bookdetail{font-size:12px; color:var(--ink); background:var(--blue-soft); border:1px solid var(--blue-line);
+    border-radius:10px; padding:9px 11px; margin-top:9px; line-height:1.6; text-align:left}
+  .bookdetail:empty{display:none}
+  .wchip{display:inline-block; background:var(--card); border:1px solid var(--blue-line); border-radius:99px;
+    padding:1px 9px; font-size:11px; font-weight:700; color:var(--blue); margin:2px 2px 0 0}
+  .trickybtn{font:inherit; font-size:12.5px; font-weight:800; color:#fff; background:var(--blue);
+    border:none; border-radius:10px; padding:10px 16px; cursor:pointer; margin-top:12px}
+  #trickyList:empty{display:none}
+  .tintro{font-size:11.5px; color:var(--muted); margin:10px 0 4px; text-align:left}
+  .trow{display:flex; align-items:center; gap:9px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:13px}
+  .trow:last-child{border-bottom:none}
+  .tn{width:18px; height:18px; flex:none; border-radius:50%; background:var(--blue); color:#fff;
+    font-size:10.5px; font-weight:800; display:grid; place-items:center}
+  .tw{font-weight:800; color:var(--ink); flex:1; text-align:left}
+  .tc{font-size:11.5px; font-weight:700; color:var(--rust)}
+
+  /* books · compact motivator card + bookshelf page tiles */
+  .bookmini .brow{display:flex; align-items:center; gap:10px}
+  .bookmini .panelhead{flex:1; margin:0}
+  .bookcount{font-size:11px; font-weight:800; color:var(--blue); background:var(--blue-soft);
+    border:1.5px solid var(--blue-line); border-radius:99px; padding:4px 12px; white-space:nowrap}
+  .bookcount .bcn{font-size:15px; margin-right:2px}
+  .earnmsg{font-size:10.5px; color:var(--muted); min-height:13px; margin-top:7px; text-align:left}
+  .earnmsg.ok{color:var(--green); font-weight:800}
+  .book{width:58px; height:66px; border:1.5px solid var(--blue-line); border-radius:9px; background:var(--blue-soft);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px}
+  .book .e{font-size:19px; line-height:1}
+  .book .d{font-size:9px; font-weight:800; color:var(--blue); font-family:ui-monospace,Menlo,monospace}
+  .book .s{font-size:10px; font-weight:800; color:var(--green)}
+
+  /* add from common words, by difficulty level */
+  .levels{display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 0}
+  .levels button{font:inherit; font-size:11.5px; font-weight:800; color:var(--muted); background:var(--card);
+    border:1.5px solid var(--line); border-radius:99px; padding:6px 13px; cursor:pointer}
+  .levels button.on{color:#fff; background:var(--blue); border-color:var(--blue)}
+  .lvlnote{font-size:10.5px; color:var(--muted); margin:8px 0 0; text-align:left}
+  .commonhead{font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);
+    margin:14px 0 3px; padding-top:12px; border-top:1px dashed var(--line)}
+  .commonlegend{font-size:10px; color:var(--muted); margin:0 0 8px; text-align:left}
+  .chips{display:flex; flex-direction:column; gap:7px}
+  .chip{font:inherit; text-align:left; display:flex; align-items:center; gap:10px;
+    border:1px solid var(--line); background:#fff; border-radius:11px; padding:8px 11px; cursor:pointer}
+  .chip .txt{flex:1}
+  .chip b{font-size:13px; color:var(--ink)}
+  .chip span{display:block; font-size:11.5px; color:var(--muted); margin-top:1px}
+  .chip .freq{flex:none; text-align:right; line-height:1.15}
+  .chip .fv{display:block; font-size:13.5px; font-weight:800; color:var(--blue); font-variant-numeric:tabular-nums}
+  .chip .fu{display:block; font-size:9px; color:var(--muted)}
+  .chip:hover{background:var(--blue-soft); border-color:var(--blue-line)}
+  .chip:disabled{cursor:default; opacity:.6}
+  .chip:disabled b{color:var(--green)}
+  .chip:disabled .fv{color:var(--green)}
+</style>
+</head>
+<body>
+<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+
+  <div class="device">
+    <div class="screen">
+      <div class="sbar">
+        <span class="time">9:41</span>
+        <span class="island"></span>
+        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
+          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
+          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
+          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
+          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="navbar">
+        <h1>Word trainer</h1>
+        <p class="navsub">our class words · every meaning checked ✔</p>
+      </div>
+
+      <div class="content">
+        <!-- PRACTICE -->
+        <section id="p-practice">
+          <div class="card">
+            <div class="seg">
+              <button id="segFlip" class="on">Flip cards</button>
+              <button id="segQuiz">Quiz me</button>
+            </div>
+            <div id="flipPanel"></div>
+            <div id="quizPanel" style="display:none"></div>
+          </div>
+
+          <div class="card bookmini">
+            <div class="brow">
+              <p class="panelhead">📚 Earn a book a day</p>
+              <span class="bookcount"><span class="bcn" id="bookCount">2</span>books</span>
+            </div>
+            <div class="earnmsg" id="earnMsg"></div>
+          </div>
+        </section>
+
+        <!-- ADD A WORD -->
+        <section id="p-add" style="display:none">
+          <div class="card addform">
+            <p class="panelhead">Add a word</p>
+            <p class="panelsub">Type a word — the app looks up its checked meaning. Level: from the word’s
+            list, or the level picked below.</p>
+            <label>Word</label>
+            <input id="nw" placeholder="e.g. ferry">
+            <button id="nsave">+ Add to the bank</button>
+            <div class="added" id="addedMsg"></div>
+            <div class="commonhead">Or add straight from the lists — pick a level</div>
+            <div class="levels" id="levelPills"></div>
+            <p class="lvlnote" id="lvlNote"></p>
+            <p class="commonlegend">The number (≈ means “about”) is how often the word shows up, per million
+            English words (Google web corpus, via norvig.com). Smaller number = rarer word.</p>
+            <div class="chips" id="commonChips"></div>
+          </div>
+        </section>
+
+        <!-- BOOKSHELF -->
+        <section id="p-dash" style="display:none">
+          <div class="card">
+            <p class="panelhead">📚 My bookshelf</p>
+            <p class="panelsub">Every book is a day of learning — tap one to look back at the words you practised.</p>
+            <div class="shelfgrid" id="shelfGrid"></div>
+            <div class="bookdetail" id="bookDetail"></div>
+            <button id="trickyBtn" class="trickybtn">🎯 Show my top 3 tricky words</button>
+            <div id="trickyList"></div>
+          </div>
+          <div class="card">
+            <p class="panelhead">Scoreboard</p>
+            <p class="panelsub">My quiz scores vs friends &amp; family.</p>
+            <div class="mechip" id="mechip"></div>
+            <div id="dashrows"></div>
+            <p class="dashnote">Nicknames only — the app never uses real names.</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="tabbar">
+        <button data-tab="practice" class="on">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="12" height="15" rx="2.5"/><path d="M8 3.5h10a2 2 0 0 1 2 2V17"/></svg>
+          Practice</button>
+        <button data-tab="add">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>
+          Add a word</button>
+        <button data-tab="dash">
+          <svg viewBox="0 0 24 24"><path d="M12 5.6C10.1 4.1 7.6 3.6 4.6 3.9v14.2c3-.3 5.5.2 7.4 1.7 1.9-1.5 4.4-2 7.4-1.7V3.9c-3-.3-5.5.2-7.4 1.7Z"/><path d="M12 5.6v14.2"/></svg>
+          Dashboard</button>
+      </div>
+      <div class="hbar"><i></i></div>
+    </div>
+  </div>
+  <p class="caption">Word trainer for our class · MVP mock-up — made in the build labs<br>
+  word bank lives in memory (reset on reload) · works offline</p>
+
+<script>
+'use strict';
+const flipPanel=document.getElementById('flipPanel');
+const quizPanel=document.getElementById('quizPanel');
+
+/* the class word bank — every meaning checked */
+const BANK=[
+  {w:'harbour',   m:'a safe place for boats'},
+  {w:'banyan',    m:'a huge fig tree with hanging roots'},
+  {w:'dim sum',   m:'small dishes shared with tea'},
+  {w:'multiple',  m:'a number you get when you multiply — 3, 6 and 9 are multiples of 3'},
+  {w:'paragraph', m:'a group of sentences about one idea'},
+  {w:'recycle',   m:'to turn used things into something new'},
+  {w:'generous',  m:'happy to give and share'},
+  {w:'typhoon',   m:'a very big storm with strong winds'}
+];
+
+/* ---------- tabs ---------- */
+const tabs={practice:document.getElementById('p-practice'),add:document.getElementById('p-add'),dash:document.getElementById('p-dash')};
+function showTab(name){
+  Object.entries(tabs).forEach(([k,el])=>el.style.display=k===name?'block':'none');
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  if(name==='dash')renderDash();
+  if(name==='add')setTimeout(()=>document.getElementById('nw').focus(),50);
+}
+document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+/* ---------- FLIP CARDS ---------- */
+let fIdx=0, showMeaning=false;
+function renderFlip(){
+  const b=BANK[fIdx];
+  flipPanel.innerHTML=
+    `<div class="flash">
+      <div class="fcard" id="fcard">
+        ${showMeaning
+          ?`<div class="m">${b.m}</div>`
+          :`<div class="w">${b.w}</div><div class="hint">tap to flip</div>`}
+      </div>
+      <div class="fnav">
+        <button data-fnav="-1">← back</button>
+        <span class="count">${fIdx+1} of ${BANK.length}</span>
+        <button data-fnav="1">next →</button>
+      </div>
+    </div>`;
+}
+flipPanel.addEventListener('click',e=>{
+  if(e.target.closest('.fcard')){showMeaning=!showMeaning;markPracticed();renderFlip();return}
+  const nav=e.target.closest('[data-fnav]');
+  if(nav){fIdx=(fIdx+Number(nav.dataset.fnav)+BANK.length)%BANK.length;showMeaning=false;markPracticed();renderFlip()}
+});
+
+/* ---------- QUIZ ---------- */
+let qIdx=0, qScore=0, qLocked=false, myBest=6, myPlayed=false;
+function renderQuiz(){
+  if(qIdx>=BANK.length){
+    myPlayed=true; myBest=Math.max(myBest,qScore);
+    quizDoneToday=true; checkBook();
+    quizPanel.innerHTML=
+      `<div class="endline">Quiz done: ${qScore} of ${BANK.length} right!</div>
+       <p class="panelsub">${qScore===BANK.length?'Perfect — you know our class words!':'Missed ones? Flip back and look again.'}</p>
+       <button class="again" id="qagain">▶ Quiz me again</button>`;
+    return;
+  }
+  const b=BANK[qIdx];
+  const others=[BANK[(qIdx+1)%BANK.length].m, BANK[(qIdx+2)%BANK.length].m];
+  const pos=qIdx%3;                                      /* fixed answer position: deterministic */
+  const choices=[];
+  let oi=0;
+  for(let i=0;i<3;i++) choices.push(i===pos?b.m:others[oi++]);
+  quizPanel.innerHTML=
+    `<div class="qq">What does <b>${b.w}</b> mean?</div>
+     <div class="choices">${choices.map((c)=>`<button data-c="${c===b.m?'1':'0'}">${c}</button>`).join('')}</div>
+     <div class="qprog">Question ${qIdx+1} of ${BANK.length} · score ${qScore}</div>`;
+}
+quizPanel.addEventListener('click',e=>{
+  const again=e.target.closest('#qagain');
+  if(again){qIdx=0;qScore=0;renderQuiz();return}
+  const b=e.target.closest('.choices button');
+  if(!b||qLocked)return;
+  qLocked=true;
+  const right=b.dataset.c==='1';
+  if(right)qScore++;
+  else wrongCount[BANK[qIdx].w]=(wrongCount[BANK[qIdx].w]||0)+1;   /* for the top-3 tricky list */
+  quizPanel.querySelectorAll('.choices button').forEach(x=>{
+    x.disabled=true;
+    if(x.dataset.c==='1')x.classList.add('right');
+  });
+  if(!right)b.classList.add('wrongpick');
+  setTimeout(()=>{qIdx++;qLocked=false;renderQuiz()},650);
+});
+
+/* ---------- practice segmented control ---------- */
+document.getElementById('segFlip').addEventListener('click',()=>{
+  document.getElementById('segFlip').classList.add('on');
+  document.getElementById('segQuiz').classList.remove('on');
+  flipPanel.style.display='block';quizPanel.style.display='none';renderFlip();
+});
+document.getElementById('segQuiz').addEventListener('click',()=>{
+  document.getElementById('segQuiz').classList.add('on');
+  document.getElementById('segFlip').classList.remove('on');
+  quizPanel.style.display='block';flipPanel.style.display='none';
+  qIdx=0;qScore=0;renderQuiz();
+});
+
+/* ---------- add a word: type it, the app looks up the checked meaning ---------- */
+document.getElementById('nsave').addEventListener('click',()=>{
+  const w=document.getElementById('nw').value.trim();
+  const msg=document.getElementById('addedMsg');
+  if(!w){document.getElementById('nw').focus();return}
+  const hit=DICT[w.toLowerCase()];
+  if(!hit){
+    msg.textContent=`“${w}” isn’t in this mock’s mini-dictionary — a real app checks a real dictionary. Or add it from the checked lists below.`;
+    msg.classList.add('miss');
+    return;
+  }
+  if(BANK.some(x=>x.w===hit.w)){
+    msg.textContent=`“${hit.w}” is already in the bank.`;
+    msg.classList.add('miss');
+    return;
+  }
+  const lvl=hit.lvl||LEVELS[curLevel].name;
+  BANK.push({w:hit.w,m:hit.m,lvl});
+  document.getElementById('nw').value='';
+  msg.textContent=`✔ “${hit.w}” added — ${lvl} level · “${hit.m}” · the bank now has ${BANK.length} words.`;
+  msg.classList.remove('miss');
+  renderCommon(); renderFlip(); renderDash();   /* lists and score denominators follow the bank */
+});
+['nw'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+  const msg=document.getElementById('addedMsg');
+  msg.textContent='';
+  msg.classList.remove('miss');
+}));
+
+/* ---------- DASHBOARD · my scores vs friends & family (nicknames only) ---------- */
+const FAMILY=[{who:'My brother',score:7},{who:'Mum',score:6},{who:'My sister',score:5},{who:'Dad',score:4}];
+function renderDash(){
+  const chip=document.getElementById('mechip');
+  chip.textContent= myPlayed
+    ?`My best score: ${myBest} of ${BANK.length} — beat it, and it goes on the board!`
+    :`My best score: ${myBest} of ${BANK.length} — play a quiz to beat it!`;
+  const rows=[{who:'Me',score:myBest,me:true},...FAMILY].sort((a,b)=>b.score-a.score||(a.me?-1:1));
+  document.getElementById('dashrows').innerHTML=rows.map((r,i)=>`
+    <div class="drow${r.me?' me':''}">
+      <span class="medal">${['🥇','🥈','🥉'][i]||'&nbsp;'}</span>
+      <span class="who">${r.who}</span>
+      <span class="bar"><i style="width:${Math.round(r.score/BANK.length*100)}%"></i></span>
+      <span class="sc">${r.score}/${BANK.length}</span>
+    </div>`).join('');
+}
+
+/* ---------- BOOKS · gamification: practise + quiz on the same day = one book ---------- */
+const TODAY='23 Nov';
+let practiced=false, quizDoneToday=false, selBook=-1;
+const todayWords=[];                                   /* words flipped during today's practice */
+const books=[                                          /* earned on earlier days — tap to look back */
+  {day:'21 Nov',score:6,total:8,words:['harbour','banyan','dim sum','multiple']},
+  {day:'22 Nov',score:8,total:8,words:['paragraph','recycle','generous','typhoon']}
+];
+/* mistakes per word, for the top-3 tricky list (seeded from earlier quizzes) */
+const wrongCount={multiple:3, banyan:1, typhoon:1};
+
+function markPracticed(){
+  const w=BANK[fIdx].w;
+  if(!todayWords.includes(w)){
+    todayWords.push(w);
+    const tb=books.find(b=>b.day===TODAY);
+    if(tb)tb.words.push(w);
+  }
+  practiced=true;
+  checkBook();
+}
+function checkBook(){
+  if(practiced&&quizDoneToday&&!books.some(b=>b.day===TODAY)){
+    books.push({day:TODAY,score:qScore,total:BANK.length,words:[...todayWords]});
+  }
+  renderBooks();
+}
+function renderBooks(){
+  const earnedToday=books.some(b=>b.day===TODAY);
+  document.getElementById('bookCount').textContent=books.length;
+  const msg=document.getElementById('earnMsg');
+  msg.textContent=
+    earnedToday?"Book earned ✓ — practise + quiz again tomorrow for the next one"
+    :(!practiced&&!quizDoneToday)?"How to earn one: practise the cards + finish a quiz on the same day."
+    :(practiced&&!quizDoneToday)?"How to earn it: finish “quiz me” today too — practise + quiz on the same day."
+    :"How to earn it: flip the cards today too — practise + quiz on the same day.";
+  msg.classList.toggle('ok',earnedToday);
+  /* the bookshelf page */
+  const grid=document.getElementById('shelfGrid');
+  grid.innerHTML=books.map((b,i)=>`
+    <button class="book${i===selBook?" sel":""}" data-book="${i}" title="look back at this day">
+      <span class="e">📖</span><span class="d">${b.day}</span><span class="s">${b.score}/${b.total}</span>
+    </button>`).join('');
+  const b=books[selBook];
+  document.getElementById('bookDetail').innerHTML= b
+    ?`<b>${b.day}</b> — quiz ${b.score}/${b.total}.<br>Words I practised: ${b.words.map(w=>`<span class="wchip">${w}</span>`).join(' ')}`
+    :"";
+}
+document.getElementById('shelfGrid').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-book]'); if(!b)return;
+  const i=Number(b.dataset.book);
+  selBook=selBook===i?-1:i;
+  renderBooks();
+});
+document.getElementById('trickyBtn').addEventListener('click',()=>{
+  const top=Object.entries(wrongCount).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  document.getElementById('trickyList').innerHTML= top.length
+    ?`<p class="tintro">Flip these cards first next time:</p>`+
+     top.map(([w,n],i)=>`<div class="trow"><span class="tn">${i+1}</span><span class="tw">${w}</span><span class="tc">${n} mistake${n>1?"s":""}</span></div>`).join('')
+    :`<p class="tintro">No mistakes recorded yet — play a quiz and they will show up here.</p>`;
+});
+
+
+/* ---------- ADD FROM COMMON WORDS, BY DIFFICULTY LEVEL ---------- */
+/* f = appearances per million words, Google Web Trillion Word Corpus (norvig.com/ngrams/count_1w.txt,
+   588 billion words). The gradient is real: primary words appear hundreds of times per million,
+   university/work words a handful of times — onboarding is not in the corpus at all. */
+const LEVELS=[
+  {name:'Primary', note:'Everyday words — the class meets them all the time.', words:[
+    {w:'happy',  m:'feeling good and glad', f:'≈ 108'},
+    {w:'friend', m:'someone you like to be with', f:'≈ 263'},
+    {w:'school', m:'where we go to learn', f:'≈ 583'},
+    {w:'water',  m:'we drink it — it keeps us alive', f:'≈ 366'},
+    {w:'play',   m:'to have fun with games', f:'≈ 256'}
+  ]},
+  {name:'Middle', note:'Wider words from stories and reading.', words:[
+    {w:'journey', m:'a trip from one place to another', f:'≈ 33'},
+    {w:'collect', m:'to gather things together', f:'≈ 27'},
+    {w:'bright',  m:'full of light — or very smart', f:'≈ 33'},
+    {w:'patient', m:'able to wait without getting angry', f:'≈ 72'},
+    {w:'fragile', m:'easy to break — handle with care', f:'≈ 5'},
+    {w:'ancient', m:'very, very old', f:'≈ 40'}
+  ]},
+  {name:'High', note:'Report and news words — tens per million.', words:[
+    {w:'significant', m:'important or big enough to matter', f:'≈ 99'},
+    {w:'demonstrate', m:'to show clearly how something works', f:'≈ 25'},
+    {w:'establish',   m:'to set something up — or prove it', f:'≈ 42'},
+    {w:'estimate',    m:'a careful guess using maths', f:'≈ 38'},
+    {w:'convince',    m:'to make someone believe it', f:'≈ 7'}
+  ]},
+  {name:'University', note:'Academic words — about ten per million or fewer.', words:[
+    {w:'hypothesis', m:'your best guess before the test', f:'≈ 11'},
+    {w:'paradigm',   m:'the way everyone thinks about a subject', f:'≈ 7'},
+    {w:'empirical',  m:'learned from real evidence, not opinion', f:'≈ 10'},
+    {w:'synthesis',  m:'putting parts together into a whole', f:'≈ 16'},
+    {w:'caveat',     m:'a warning about what was just said', f:'≈ 2'}
+  ]},
+  {name:'Work', note:'Work words depend on the job — a nurse and a chef need different lists. This mock shows a starter set; the rarest ones barely appear in a 588-billion-word corpus.', words:[
+    {w:'deliverable', m:'the work you promised to hand in', f:'≈ 2'},
+    {w:'stakeholder', m:'anyone who cares about the project', f:'≈ 5'},
+    {w:'compliance',  m:'following the rules', f:'≈ 63'},
+    {w:'workflow',    m:'the steps a job takes, start to end', f:'≈ 9'},
+    {w:'onboarding',  m:'learning how a new job works', f:'< 1'}
+  ]}
+];
+/* offline mini-dictionary — derived from the checked level lists (+ a few extras).
+   A real app checks a real dictionary; this mock only knows these words, and it never
+   adds a word it cannot find.
+   ROADMAP (the real version): ship a built-in mini dictionary of the most common English
+   words, and build an online-dictionary API lookup for words the mini dictionary does not
+   know — mini dictionary first (fast, offline), API second (full coverage). The mock's
+   "not in the mini dictionary" message is the seam where that API will plug in. */
+const DICT={};
+LEVELS.forEach(l=>l.words.forEach(c=>{DICT[c.w.toLowerCase()]={w:c.w,m:c.m,lvl:l.name};}));
+DICT['ferry']={w:'ferry',m:'a boat that carries people across the water'};
+let curLevel=0;
+function renderLevels(){
+  document.getElementById('levelPills').innerHTML=
+    LEVELS.map((l,i)=>`<button data-lvl="${i}"${i===curLevel?' class="on"':''}>${l.name}</button>`).join('');
+  document.getElementById('lvlNote').textContent=LEVELS[curLevel].note;
+}
+document.getElementById('levelPills').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-lvl]'); if(!b)return;
+  curLevel=Number(b.dataset.lvl);
+  renderLevels(); renderCommon();
+});
+function renderCommon(){
+  const freq=c=>parseFloat(String(c.f).replace(/[^\d.]/g,''))||0;        /* '≈ 583' → 583 · '< 1' → 1 */
+  const list=[...LEVELS[curLevel].words].sort((a,b)=>freq(b)-freq(a));  /* most frequent first */
+  document.getElementById('commonChips').innerHTML=list.map((c,i)=>{
+    const inBank=BANK.some(b=>b.w===c.w);
+    return `<button class="chip" data-common="${i}"${inBank?' disabled':''}>
+      <span class="txt"><b>${c.w}</b><span>${inBank?'✔ already in the bank':c.m}</span></span>
+      <span class="freq"><span class="fv">${c.f}</span><span class="fu">per M words</span></span></button>`;
+  }).join('');
+}
+document.getElementById('commonChips').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-common]'); if(!b)return;
+  const c=LEVELS[curLevel].words[Number(b.dataset.common)];
+  if(BANK.some(x=>x.w===c.w))return;
+  BANK.push({w:c.w,m:c.m,lvl:LEVELS[curLevel].name});
+  document.getElementById('addedMsg').textContent=
+    `✔ “${c.w}” added — ${LEVELS[curLevel].name} level · the bank now has ${BANK.length} words.`;
+  renderCommon(); renderFlip(); renderDash();
+});
+
+renderFlip();renderDash();renderBooks();renderLevels();renderCommon();
+</script>
+</body>
+</html>

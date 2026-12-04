@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HKAI Chess Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+  <div id="menu" class="screen">
+    <h1>Chess Demo</h1>
+    <p class="sub">HKAI Academy — playable demos</p>
+    <div class="cards">
+      <button class="card" id="mode-pvp">
+        <span class="card-title">Two Players</span>
+        <span>Shared screen, full rules</span>
+      </button>
+      <button class="card" id="mode-ai">
+        <span class="card-title">Play vs AI</span>
+        <span>Built-in engine, you are White</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="game" class="screen" hidden>
+    <header>
+      <button class="act" id="btn-menu">&lsaquo; Menu</button>
+      <button class="act" id="btn-back" hidden>&lsaquo; Back</button>
+      <span id="mode-label"></span>
+      <span id="status"></span>
+      <button class="act" id="btn-new">New game</button>
+    </header>
+    <div id="board"></div>
+  </div>
+
+  <script src="app/rules.js"></script>
+  <script src="app/ai.js"></script>
+  <script src="app/ui.js"></script>
+</body>
+</html>
