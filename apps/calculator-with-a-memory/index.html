@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator with a memory — MVP mock-up (presentation · unicorn theme · iPhone)</title>
+<!-- Presentation edition — nick's version, 2026-11-23. Polished counterpart of
+     ../calculator-with-a-memory.html, shown in an iPhone frame. Same unicorn theme
+     (DESIGN-CALCULATOR.md): pastel rainbow, cloud-and-sparkle background, original inline-SVG
+     mascot "Sparkle" hugging a mini calculator; the mascot only says what the app actually did.
+     Features: big-button sums (+ − ×, whole numbers) with every = landing in the past-sums
+     memory, and one-tap reuse of a past answer. Still a MOCK: in-memory store, deterministic,
+     offline, opens straight from the file. NOT canonical until the build-course-proposal is
+     accepted. -->
+<style>
+  :root{
+    --pink-bg:#FFE9F4; --panel:#FFF7FB;
+    --lavender:#C9B6F2; --lavender-deep:#7C66BD;
+    --mint:#B7E6D5; --babyblue:#BFE3F5; --butter:#FFE9A8;
+    --ink:#4A3550; --muted:#8B7A98; --danger:#E86A8A;
+    --line:#F0D9E8;
+    --rainbow:linear-gradient(135deg,#FF9EC0,#FFB86B,#FFE07A,#9BE3B0,#8CD8F0,#A9A4F5);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
+    font-family:'Baloo 2','Comic Sans MS','Chalkboard SE',Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#fff}
+
+  /* ---- iPhone frame ---- */
+  .device{width:min(400px,96vw); background:#101014; border-radius:58px; padding:11px; position:relative;
+    box-shadow:0 30px 70px rgba(74,53,80,.35), 0 4px 14px rgba(74,53,80,.22), inset 0 0 0 2.5px #33333c}
+  .screen{background:var(--pink-bg); border-radius:47px; overflow:hidden; height:min(780px,86vh); display:flex; flex-direction:column; position:relative}
+  .sbar{flex:none; height:48px; position:relative; display:flex; align-items:center; justify-content:space-between;
+    padding:14px 26px 0; color:var(--ink)}
+  .sbar .time{font-size:14px; font-weight:800; letter-spacing:.02em}
+  .sbar .island{position:absolute; left:50%; top:11px; transform:translateX(-50%); width:98px; height:27px; border-radius:15px; background:#0b0b0e}
+  .sbar svg{display:block}
+  .content{flex:1; overflow-y:auto; padding:2px 14px 10px; scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .hbar{flex:none; height:22px; display:grid; place-items:center}
+  .hbar i{width:118px; height:5px; border-radius:3px; background:rgba(74,53,80,.3)}
+  .navbar{flex:none; text-align:center; padding:2px 16px 8px}
+  .navbar h1{margin:0; font-size:17px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .caption{max-width:420px; margin:16px auto 0; text-align:center; font-size:12px; color:#7d6f88; line-height:1.5}
+
+  .stage{background:var(--panel); border:1.5px solid var(--line); border-radius:22px;
+    padding:14px 14px 18px; box-shadow:0 3px 10px rgba(232,106,138,.14); text-align:center; position:relative}
+  .sparkle{position:absolute; color:var(--lavender); opacity:.5; font-size:13px; animation:twinkle 2s ease-in-out infinite; pointer-events:none}
+  .sparkle.s2{font-size:10px; color:#F5A7C6; animation-delay:.7s}
+  .sparkle.s3{font-size:12px; color:var(--babyblue); animation-delay:1.2s}
+  @keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.7}}
+  @media (prefers-reduced-motion:reduce){.sparkle{animation:none}}
+  .stage h2{margin:0 0 1px; font-size:16px}
+  .sub{margin:0 0 10px; font-size:12.5px; color:var(--muted)}
+
+  /* mascot + bubble */
+  .mascotrow{display:flex; gap:8px; align-items:flex-end; max-width:330px; margin:0 auto 10px; text-align:left}
+  .uni{width:76px; flex:none; mix-blend-mode:multiply}
+  .bubble{position:relative; flex:1; background:#EAF6FF; border:1.5px solid var(--babyblue); border-radius:14px; padding:7px 11px; font-size:13.5px; font-weight:700; color:var(--ink)}
+  .bubble::after{content:''; position:absolute; left:-8px; bottom:13px; border:8px solid transparent; border-right-color:var(--babyblue); border-left:0}
+
+  .display{background:#fff; border:1.5px solid var(--lavender); border-radius:16px; padding:8px 14px 10px; text-align:right; margin-bottom:10px;
+    box-shadow:0 2px 6px rgba(124,102,189,.12)}
+  .display .expr{font-size:13px; color:var(--lavender-deep); min-height:17px; font-family:ui-monospace,Menlo,Consolas,monospace}
+  .display .num{font-size:clamp(30px,8vw,38px); font-weight:800; font-family:ui-monospace,Menlo,Consolas,monospace; word-break:break-all}
+
+  .pad{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:320px; margin:0 auto}
+  .pad button{font:inherit; font-size:20px; font-weight:800; color:var(--ink); background:#fff;
+    border:2px solid var(--line); border-radius:16px; padding:12px 0; cursor:pointer;
+    box-shadow:0 3px 8px rgba(232,106,138,.14)}
+  .pad button:hover{background:#FFF0F8}
+  .pad button:active{transform:scale(.94)}
+  .pad .op{background:var(--lavender); border-color:var(--lavender); color:#fff}
+  .pad .op:hover{background:var(--lavender-deep)}
+  .pad .eq{background:var(--rainbow); border:2px solid #fff; color:var(--ink); grid-column:span 2; font-size:22px;
+    box-shadow:0 3px 8px rgba(232,106,138,.22)}
+  .pad .clr{background:#FDE3EA; border-color:#F5C3D2; color:var(--danger)}
+
+  .notai{margin-top:12px; font-size:11.5px; color:var(--muted); background:#fff;
+    border:1.5px dashed var(--lavender); border-radius:14px; padding:7px 11px}
+  .notai b{color:var(--lavender-deep)}
+
+  /* past sums — the memory */
+  .memhead{display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--lavender-deep);
+    background:var(--mint); border-radius:99px; padding:4px 13px; margin:14px 0 8px}
+  .memlist{display:flex; flex-direction:column; gap:6px}
+  .memrow{display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+    border-radius:12px; padding:7px 8px 7px 12px}
+  .memrow .sum{flex:1; text-align:left; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--ink)}
+  .memrow.new{animation:rowin .5s ease}
+  @keyframes rowin{0%{background:#EAF6FF}100%{background:#fff}}
+  @media (prefers-reduced-motion:reduce){.memrow.new{animation:none}}
+  .storecount{font-size:10.5px; color:var(--muted); margin-top:6px}
+  .reuse{font:inherit; font-size:10.5px; font-weight:700; color:var(--ink); background:var(--mint);
+    border:1.5px solid #8FCDB4; border-radius:99px; padding:3px 9px; cursor:pointer; white-space:nowrap}
+  .reuse:hover{background:#9BDFC6}
+</style>
+</head>
+<body>
+<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+
+  <div class="device">
+    <div class="screen">
+      <div class="sbar">
+        <span class="time">9:41</span>
+        <span class="island"></span>
+        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
+          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
+          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
+          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
+          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="navbar"><h1>Calculator with a memory</h1></div>
+      <div class="content">
+        <div class="stage">
+          <span class="sparkle" style="top:8px;left:14px">✦</span>
+          <span class="sparkle s2" style="top:40px;right:18px">✦</span>
+          <span class="sparkle s3" style="bottom:56px;left:20px">✦</span>
+          <h2>Do a sum</h2>
+          <p class="sub">Every <b>=</b> lands in the memory below.</p>
+
+          <div class="mascotrow">
+            <!-- Sparkle, the mascot, generated with the text-to-image skill (original image, generic kawaii unicorn style) -->
+            <img class="uni" src="unicorn-calculator.png" alt="">
+            <div class="bubble" id="say">Pick a number! ✦</div>
+          </div>
+
+          <div class="display"><div class="expr" id="expr">&nbsp;</div><div class="num" id="num">0</div></div>
+          <div class="pad" id="pad">
+            <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button><button class="op" data-op="+" data-sym="+">+</button>
+            <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button><button class="op" data-op="-" data-sym="−">−</button>
+            <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button><button class="op" data-op="*" data-sym="×">×</button>
+            <button class="clr" data-c>C</button><button data-d="0">0</button><button class="eq" data-eq>=</button>
+          </div>
+          <div class="notai"><b>Not magic — rules! ✦</b> Every button does the <b>same thing every time</b> —
+          that is why it never gets 7 × 8 wrong.</div>
+          <div id="storehere"></div>
+        </div>
+      </div>
+      <div class="hbar"><i></i></div>
+    </div>
+  </div>
+  <p class="caption">Calculator with a memory · MVP mock-up — made in the build labs ✦ unicorn theme<br>
+  sums live in memory (reset on reload) · + − × on whole numbers · works offline</p>
+
+<script>
+'use strict';
+const numEl=document.getElementById('num');
+const exprEl=document.getElementById('expr');
+const storeHost=document.getElementById('storehere');
+const sayEl=document.getElementById('say');
+const setSay=t=>{sayEl.textContent=t};
+
+/* past sums — the memory */
+const past=[]; let pastSeq=0;
+function renderStore(){
+  storeHost.innerHTML=`<div class="memhead">✦ past sums — the memory</div>
+    <div class="memlist">
+    ${past.map(r=>`<div class="memrow${r.seq===pastSeq?' new':''}"><span class="sum">${r.text}</span><button class="reuse" data-use="${r.result}">use this answer ✦</button></div>`).join('')}
+    </div><div class="storecount">${past.length} sums in the memory</div>`;
+}
+
+/* calculator state: cur = what is on screen; prev+op = the waiting first number */
+let cur='0', prev=null, op=null, justEq=false;
+
+function show(){
+  numEl.textContent=cur;
+  exprEl.innerHTML= prev!==null&&op ? `${prev} ${op==='*'?'×':op==='-'?'−':'+'} ?` : '&nbsp;';
+}
+function pressDigit(d){
+  if(justEq){cur=d; prev=null; op=null; justEq=false;}
+  else if(cur==='0') cur=d;
+  else if(cur.length<7) cur+=d;
+  show();
+}
+function pressOp(o){
+  if(op&&!justEq&&cur!==''){cur=String(calc());}          /* chain: 2 + 3 + → 5 + ? */
+  if(cur!=='') prev=parseFloat(cur);                      /* op twice in a row: keep prev */
+  op=o; justEq=false; cur=''; show();
+  numEl.textContent='0';
+  setSay('Nice… what’s next?');
+}
+function calc(){
+  const b=parseFloat(cur);
+  const r= op==='+' ? prev+b : op==='-' ? prev-b : prev*b;
+  return Math.round(r*1e6)/1e6;
+}
+function pressEq(){
+  if(prev===null||!op||cur==='') return;
+  const a=prev, b=parseFloat(cur), r=calc();
+  const d=new Date();
+  past.push({text:`${a} ${op==='*'?'×':op==='-'?'−':'+'} ${b} = ${r}`, when:`${d.getDate()} Nov`, result:r, seq:++pastSeq});
+  renderStore();
+  cur=String(r); prev=null; op=null; justEq=true; show();
+  setSay('In the memory! ✦');
+}
+function clearAll(){ cur='0'; prev=null; op=null; justEq=false; show(); setSay('Fresh start! ✨'); }
+
+document.getElementById('pad').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.d!==undefined) pressDigit(b.dataset.d);
+  else if(b.dataset.op) pressOp(b.dataset.op);
+  else if(b.dataset.eq!==undefined) pressEq();
+  else if(b.dataset.c!==undefined) clearAll();
+});
+
+/* reuse a past answer as the next first number */
+storeHost.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-use]'); if(!b)return;
+  cur=b.dataset.use; prev=null; op=null; justEq=true;
+  show();
+  setSay('Ooh, using that again!');
+  document.querySelector('.display').scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+/* seed the memory */
+[['6 × 7 = 42',42],['48 − 39 = 9',9],['11 + 29 = 40',40]].forEach(([t,r])=>{
+  past.push({text:t, when:'20 Nov', result:r, seq:++pastSeq});
+});
+show(); renderStore();
+</script>
+</body>
+</html>

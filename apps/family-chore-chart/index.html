@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family chore chart — MVP mock-up (presentation · iPad + phone)</title>
+<!-- Presentation edition — nick's version, 2026-11-23 (phone added 2026-11-24). Polished counterpart of
+     ../family-chore-chart.html, shown in an iPad (landscape) frame plus a phone (portrait) frame.
+     Both frames read the same in-memory week; a tick in either updates the other. Modern minimalist look:
+     grays, high-contrast near-black, no ornament. Two pages: "This week" (chore rows, ticks,
+     add-a-chore) and "Everyone" (how many tasks each person has done). Roles, not real names.
+     Still a MOCK: in-memory rows, offline, deterministic, opens straight from the file.
+     NOT canonical until the build-course-proposal is accepted. -->
+<style>
+  :root{
+    /* modern minimal: grays + near-black */
+    --bg:#F5F5F6; --card:#FFFFFF;
+    --ink:#17181C; --muted:#72757D; --line:#E4E5E9;
+    --soft:#EDEEF1; --okbg:#F0F1F3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
+    font-family:Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.45;
+    background:#fff}
+
+  /* ---- iPad frame (landscape) ---- */
+  .device{width:min(920px,97vw); background:#0d0d10; border-radius:34px; padding:12px; position:relative;
+    box-shadow:0 30px 70px rgba(23,24,28,.32), 0 4px 14px rgba(23,24,28,.2), inset 0 0 0 2.5px #2c2c32}
+  .screen{background:var(--bg); border-radius:22px; overflow:hidden; height:min(600px,80vh); display:flex; flex-direction:column; position:relative}
+  .sbar{flex:none; height:40px; position:relative; display:flex; align-items:center; justify-content:space-between;
+    padding:10px 26px 0; color:var(--ink)}
+  .sbar .time{font-size:13px; font-weight:800; letter-spacing:.02em}
+  .sbar svg{display:block}
+  .content{flex:1; overflow-y:auto; padding:2px 22px 12px; scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .navbar{flex:none; display:flex; align-items:center; gap:14px; padding:4px 22px 10px}
+  .navbar h1{margin:0; font-size:18px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .navbar .spacer{flex:1}
+  .seg{display:flex; gap:4px; background:var(--soft); border-radius:11px; padding:3px}
+  .seg button{font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; border:none; border-radius:8px;
+    padding:7px 16px; color:var(--muted); background:transparent}
+  .seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 4px rgba(23,24,28,.14)}
+  .caption{max-width:640px; margin:16px auto 0; text-align:center; font-size:12px; color:#6f727a; line-height:1.5}
+
+  .hbar{flex:none; height:20px; display:grid; place-items:center}
+  .hbar i{width:140px; height:5px; border-radius:3px; background:rgba(23,24,28,.28)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px 16px}
+  .panelsub{font-size:12px; color:var(--muted); margin:0 0 12px}
+
+  .progress{display:flex; align-items:center; gap:12px; margin-bottom:14px}
+  .progress .ptext{font-size:14px; font-weight:800; color:var(--ink); white-space:nowrap}
+  .progress .pbar{flex:1; height:8px; background:var(--soft); border-radius:99px; overflow:hidden}
+  .progress .pbar i{display:block; height:100%; background:var(--ink); border-radius:99px; transition:width .3s ease}
+  @media (prefers-reduced-motion:reduce){.progress .pbar i{transition:none}}
+
+  /* chore rows */
+  .rows{display:flex; flex-direction:column; gap:8px}
+  .chore{display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:12px;
+    padding:10px 14px; background:var(--card)}
+  .chore .day{font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);
+    background:var(--soft); border-radius:7px; padding:4px 0; width:44px; text-align:center; flex:none}
+  .chore .what{flex:1; font-size:14.5px; font-weight:600; color:var(--ink)}
+  .chore .who{font-size:11px; font-weight:700; color:var(--muted); background:var(--soft);
+    border-radius:99px; padding:4px 11px; white-space:nowrap}
+  .chore.done .what{text-decoration:line-through; color:var(--muted); font-weight:500}
+  .chore.done{background:var(--okbg)}
+  .tickbtn{font:inherit; font-size:12px; font-weight:800; width:78px; flex:none; border-radius:99px;
+    padding:7px 0; cursor:pointer; border:1.5px solid var(--ink); background:var(--card); color:var(--ink)}
+  .tickbtn:hover{background:var(--soft)}
+  .tickbtn.isdone{background:var(--ink); color:#fff; border-color:var(--ink); cursor:default}
+  @keyframes rowin{0%{background:var(--soft)}100%{background:var(--card)}}
+  .chore.new{animation:rowin .5s ease}
+  @media (prefers-reduced-motion:reduce){.chore.new{animation:none}}
+
+  /* add-a-chore */
+  .addform label{display:block; font-size:11px; font-weight:800; letter-spacing:.03em; text-transform:uppercase;
+    color:var(--muted); margin:9px 0 3px}
+  .addform input,.addform select{font:inherit; width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff; color:var(--ink)}
+  .addform button{font:inherit; font-size:13px; font-weight:800; color:#fff; background:var(--ink);
+    border:none; border-radius:9px; padding:10px 18px; cursor:pointer; margin-top:12px}
+  .honest{margin-top:12px; font-size:11.5px; color:var(--muted); border-top:1px dashed var(--line); padding-top:10px}
+  .honest b{color:var(--ink)}
+
+  .cols{display:grid; grid-template-columns:1fr 290px; gap:14px; align-items:start}
+
+  /* everyone page */
+  .psub{font-size:12px; font-weight:800; color:var(--ink); margin:14px 0 4px; letter-spacing:.02em}
+  .person{padding:10px 0; border-bottom:1px dashed var(--line)}
+  .person:last-child{border-bottom:none}
+  .prow{display:flex; align-items:baseline; gap:10px; margin-bottom:6px}
+  .pname{font-size:14px; font-weight:800; color:var(--ink)}
+  .ptag{font-size:11px; color:var(--muted)}
+  .pcount{margin-left:auto; font-size:12px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+  .pbar{height:8px; background:var(--soft); border-radius:99px; overflow:hidden}
+  .pbar i{display:block; height:100%; background:var(--ink); border-radius:99px; transition:width .3s ease}
+  @media (prefers-reduced-motion:reduce){.pbar i{transition:none}}
+  .pnote{font-size:11.5px; color:var(--muted); margin-top:10px}
+
+  /* ---- phone frame (portrait) — same data, small screen ---- */
+  .phone{width:280px; margin:26px auto 0; background:#0d0d10; border-radius:36px; padding:10px;
+    box-shadow:0 30px 70px rgba(23,24,28,.32), 0 4px 14px rgba(23,24,28,.2), inset 0 0 0 2.5px #2c2c32}
+  .pscreen{background:var(--bg); border-radius:26px; overflow:hidden; height:540px; display:flex; flex-direction:column}
+  .psbar{flex:none; height:34px; display:flex; align-items:center; justify-content:space-between; padding:8px 22px 0; color:var(--ink)}
+  .psbar .time{font-size:12px; font-weight:800}
+  .psbar svg{display:block}
+  .pnav{flex:none; display:flex; align-items:baseline; justify-content:space-between; padding:6px 16px 8px}
+  .pnav h2{margin:0; font-size:16px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .pnav span{font-size:10.5px; font-weight:700; color:var(--muted)}
+  .pcontent{flex:1; overflow-y:auto; padding:0 12px 10px; scrollbar-width:none}
+  .pcontent::-webkit-scrollbar{display:none}
+  .pprogress{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+  .pprogress .ptext{font-size:11.5px; font-weight:800; color:var(--ink); white-space:nowrap}
+  .pprogress .pbar{flex:1; height:6px; background:var(--soft); border-radius:99px; overflow:hidden}
+  .pchore{display:flex; gap:8px; align-items:center; background:var(--card); border:1px solid var(--line);
+    border-radius:11px; padding:8px 10px; margin-bottom:6px}
+  .pchore .day{font-size:9px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);
+    background:var(--soft); border-radius:6px; padding:3px 0; width:34px; text-align:center; flex:none}
+  .pchore .main{flex:1; min-width:0}
+  .pchore .what{display:block; font-size:12.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .pchore .who{display:block; font-size:10px; font-weight:700; color:var(--muted); margin-top:1px}
+  .pchore.done{background:var(--okbg)}
+  .pchore.done .what{text-decoration:line-through; color:var(--muted); font-weight:500}
+  .ptick{font:inherit; font-size:13px; font-weight:800; width:40px; height:40px; flex:none; border-radius:50%;
+    cursor:pointer; border:1.5px solid var(--ink); background:var(--card); color:var(--ink); line-height:1}
+  .ptick.isdone{background:var(--ink); color:#fff; border-color:var(--ink); cursor:default}
+  @keyframes prowin{0%{background:var(--soft)}100%{background:var(--card)}}
+  .pchore.new{animation:prowin .5s ease}
+  @media (prefers-reduced-motion:reduce){.pchore.new{animation:none}}
+  .psec{font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+    margin:12px 2px 6px}
+  .pperson{padding:6px 0; border-bottom:1px dashed var(--line)}
+  .pperson:last-child{border-bottom:none}
+  .pprow{display:flex; align-items:baseline; gap:6px; margin-bottom:4px}
+  .pprow .pname{font-size:12px; font-weight:800; color:var(--ink)}
+  .pprow .pcount{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
+  .pperson .pbar{height:5px}
+  .phnote{margin-top:10px; font-size:10.5px; color:var(--muted); line-height:1.45}
+  .phnote b{color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.pprogress .pbar i,.pperson .pbar i{transition:none}}
+</style>
+</head>
+<body>
+<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+
+  <div class="device">
+    <div class="screen">
+      <div class="sbar">
+        <span class="time">9:41</span>
+        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
+          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
+          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
+          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
+          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="navbar">
+        <h1>Family chore chart</h1>
+        <span class="spacer"></span>
+        <div class="seg">
+          <button id="pgWeek" class="on">This week</button>
+          <button id="pgPeople">Everyone</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- THIS WEEK -->
+        <section id="p-week">
+          <div class="cols">
+            <div class="card">
+              <p class="panelsub">Tick together at dinner — the chart remembers who did what.</p>
+              <div class="progress">
+                <span class="ptext" id="progress"></span>
+                <span class="pbar"><i id="pfill"></i></span>
+              </div>
+              <div class="rows" id="rows"></div>
+            </div>
+            <div class="card addform">
+              <p class="panelsub" style="font-weight:800;color:var(--ink)">Add a chore</p>
+              <p class="panelsub">One person, one day — a chore for “everyone” is a chore for nobody.</p>
+              <label>What needs doing?</label>
+              <input id="cwhat" placeholder="e.g. Sort the shoe cupboard">
+              <label>Who?</label>
+              <select id="cwho">
+                <option>me</option><option>my brother</option><option>my sister</option><option>grown-ups</option>
+              </select>
+              <label>Which day?</label>
+              <select id="cday">
+                <option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+              </select>
+              <button id="csave">+ Add to the chart</button>
+              <div class="honest"><b>The chart only remembers ticks.</b> It cannot do chores, and it does not nag —
+              that is still what families are for.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- EVERYONE -->
+        <section id="p-people" style="display:none">
+          <div class="card">
+            <p class="panelsub">How many tasks everyone has done this week.</p>
+            <div class="progress">
+              <span class="ptext" id="progress2"></span>
+              <span class="pbar"><i id="pfill2"></i></span>
+            </div>
+            <div id="peopleRows"></div>
+            <p class="pnote">Roles, not real names — the chart never says who lives where.</p>
+          </div>
+        </section>
+      </div>
+      <div class="hbar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- phone (portrait): the same chart, one column — tick here and the iPad updates too -->
+  <div class="phone">
+    <div class="pscreen">
+      <div class="psbar">
+        <span class="time">9:41</span>
+        <svg width="60" height="12" viewBox="0 0 72 14" aria-hidden="true">
+          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
+          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
+          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
+          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="pnav">
+        <h2>Family chore chart</h2>
+        <span>This week</span>
+      </div>
+      <div class="pcontent">
+        <div class="pprogress">
+          <span class="ptext" id="mprogress"></span>
+          <span class="pbar"><i id="mfill"></i></span>
+        </div>
+        <div id="mrows"></div>
+        <div class="psec">Everyone</div>
+        <div id="mpeople"></div>
+        <div class="phnote"><b>The chart only remembers ticks.</b> Same data as the big screen — tick here, the iPad updates too.</div>
+      </div>
+    </div>
+  </div>
+  <p class="caption">Family chore chart · MVP mock-up — made in the build labs<br>
+  the week lives in memory (reset on reload) · works offline</p>
+
+<script>
+'use strict';
+const rowsEl=document.getElementById('rows');
+
+/* the week — roles, not names */
+const chores=[
+  {day:'Mon', what:'Water the plants',        who:'me',        done:false},
+  {day:'Tue', what:'Feed the fish',           who:'my brother',done:true},
+  {day:'Wed', what:'Take out the recycling',  who:'me',        done:false},
+  {day:'Thu', what:'Set the table',           who:'my sister', done:false},
+  {day:'Fri', what:'Tidy the living room',    who:'my sister', done:false},
+  {day:'Sat', what:'Help with the groceries', who:'grown-ups', done:false}
+];
+let newRow=-1;
+
+/* ---------- pages ---------- */
+const pages={week:document.getElementById('p-week'),people:document.getElementById('p-people')};
+function showPage(name){
+  Object.entries(pages).forEach(([k,el])=>el.style.display=k===name?'block':'none');
+  document.getElementById('pgWeek').classList.toggle('on',name==='week');
+  document.getElementById('pgPeople').classList.toggle('on',name==='people');
+  if(name==='people')renderPeople();
+}
+document.getElementById('pgWeek').addEventListener('click',()=>showPage('week'));
+document.getElementById('pgPeople').addEventListener('click',()=>showPage('people'));
+
+function renderProgress(){
+  const done=chores.filter(c=>c.done).length;
+  const txt=`${done} of ${chores.length} done this week`;
+  document.getElementById('progress').textContent=txt;
+  document.getElementById('pfill').style.width=`${Math.round(done/chores.length*100)}%`;
+}
+function render(){
+  renderProgress();
+  renderMobile();
+  rowsEl.innerHTML=chores.map((c,i)=>`
+    <div class="chore${c.done?' done':''}${i===newRow?' new':''}">
+      <span class="day">${c.day}</span>
+      <span class="what">${c.what}</span>
+      <span class="who">${c.who}</span>
+      ${c.done?'<button class="tickbtn isdone">✔ done</button>':`<button class="tickbtn" data-tick="${i}">Tick</button>`}
+    </div>`).join('');
+}
+
+/* phone (portrait): compact rows from the same data */
+const mrowsEl=document.getElementById('mrows');
+function renderMobile(){
+  const done=chores.filter(c=>c.done).length;
+  document.getElementById('mprogress').textContent=`${done} of ${chores.length} done`;
+  document.getElementById('mfill').style.width=`${Math.round(done/chores.length*100)}%`;
+  mrowsEl.innerHTML=chores.map((c,i)=>`
+    <div class="pchore${c.done?' done':''}${i===newRow?' new':''}">
+      <span class="day">${c.day}</span>
+      <span class="main"><span class="what">${c.what}</span><span class="who">${c.who}</span></span>
+      ${c.done?'<button class="ptick isdone">✔</button>':`<button class="ptick" data-tick="${i}" aria-label="Tick ${c.what}">✓</button>`}
+    </div>`).join('');
+  renderMobilePeople();
+}
+function renderMobilePeople(){
+  const people=[...new Set(chores.map(c=>c.who))];
+  document.getElementById('mpeople').innerHTML=people.map(p=>{
+    const mine=chores.filter(c=>c.who===p);
+    const d=mine.filter(c=>c.done).length;
+    const pct=mine.length?Math.round(d/mine.length*100):0;
+    return `<div class="pperson">
+      <div class="pprow"><span class="pname">${p}</span><span class="pcount">${d} of ${mine.length}</span></div>
+      <div class="pbar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+/* tick a chore — big screen or phone */
+document.body.addEventListener('click',e=>{
+  const t=e.target.closest('button[data-tick]'); if(!t)return;
+  chores[Number(t.dataset.tick)].done=true;
+  render();
+  if(!pages.people.hidden && pages.people.style.display==='block')renderPeople();
+});
+
+/* add a chore */
+document.getElementById('csave').addEventListener('click',()=>{
+  const what=document.getElementById('cwhat').value.trim();
+  if(!what){document.getElementById('cwhat').focus();return}
+  const who=document.getElementById('cwho').value;
+  const day=document.getElementById('cday').value;
+  chores.push({day,what,who,done:false});
+  newRow=chores.length-1;
+  document.getElementById('cwhat').value='';
+  render();
+});
+
+/* everyone: per-person totals */
+function renderPeople(){
+  const done=chores.filter(c=>c.done).length;
+  document.getElementById('progress2').textContent=`${done} of ${chores.length} done this week`;
+  document.getElementById('pfill2').style.width=`${Math.round(done/chores.length*100)}%`;
+  const people=[...new Set(chores.map(c=>c.who))];
+  document.getElementById('peopleRows').innerHTML=people.map(p=>{
+    const mine=chores.filter(c=>c.who===p);
+    const d=mine.filter(c=>c.done).length;
+    const pct=mine.length?Math.round(d/mine.length*100):0;
+    return `<div class="person">
+      <div class="prow"><span class="pname">${p}</span><span class="ptag">· ${mine.length} on the chart</span>
+        <span class="pcount">${d} of ${mine.length} done</span></div>
+      <div class="pbar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>

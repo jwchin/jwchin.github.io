@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life in weeks</title>
+<style>
+  :root{
+    --paper:#faf8f4; --ink:#26221c; --muted:#6f6a60;
+    --flow:#2e7f93; --lamp:#f2b45c; --now:#26221c; --gold:#d9a441;
+    --card:#ffffff; --line:#e5dfd5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{max-width:920px;margin:0 auto;padding:32px 20px 40px}
+  h1{font-size:1.9rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  h2{font-size:1.15rem;margin:36px 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:18px;margin-bottom:20px}
+  label{font-weight:600;font-size:.9rem;display:block;margin-bottom:6px}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column}
+  input[type=number],select{font:inherit;padding:9px 12px;border:1.5px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink);width:130px}
+  input[type=number]:focus,select:focus{outline:2px solid var(--flow);border-color:var(--flow)}
+  select#country{width:220px}
+  button{font:inherit;font-weight:700;color:#fff;background:var(--ink);
+    border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+  button:hover{background:#000}
+  .err{color:#b3261e;font-size:.9rem;margin:10px 0 0;min-height:1.2em}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat b{display:block;font-size:1.6rem;line-height:1.2}
+  .stat span{color:var(--muted);font-size:.85rem}
+  #river{display:block;width:100%;height:auto;margin:8px 0 0}
+  .ticks{position:relative;height:54px;margin:0;font-size:.72rem;color:var(--muted)}
+  .ticks b{position:absolute;top:28px;transform:translateX(-50%);font-weight:400;white-space:nowrap}
+  .ticks i{position:absolute;top:4px;transform:translateX(-50%);font-style:normal;
+    color:#a07a2c;white-space:nowrap;font-size:.72rem}
+  .axis{font-size:.72rem;color:var(--muted);text-align:right;margin:2px 0 6px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-bottom:6px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .bars{margin:8px 0 14px}
+  .bar{display:flex;align-items:center;gap:10px;margin:6px 0}
+  .bar span{width:64px;color:var(--muted);font-size:.85rem;flex:none}
+  .bar i{display:block;height:14px;border-radius:4px;background:var(--flow);opacity:.85}
+  .bar em{font-style:normal;font-size:.85rem;color:var(--muted)}
+  .note{color:var(--muted);font-size:.9rem}
+  .encourage{max-width:640px;margin:40px auto 8px;padding-top:26px;
+    border-top:1px solid var(--line);text-align:center}
+  .enc-icon{display:block;width:64px;height:64px;margin:0 auto 6px}
+  .encourage .enc-caps{display:block;font-family:'Iowan Old Style','Palatino Linotype',
+    Palatino,Georgia,serif;font-size:.74rem;letter-spacing:.32em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+  .encourage .enc-script{display:block;font-family:'Noteworthy','Bradley Hand',
+    'Savoye LET','Segoe Print','Ink Free','Comic Sans MS',cursive;
+    font-weight:300;font-size:2.3rem;line-height:1.35;color:var(--ink);margin:0 0 16px}
+  @media (max-width:480px){
+    .encourage .enc-caps{font-size:.66rem;letter-spacing:.18em}
+    .encourage .enc-script{font-size:2rem}
+  }
+  footer{max-width:920px;margin:0 auto;padding:0 20px 56px;color:var(--muted);font-size:.85rem}
+  .gridwrap{max-width:920px;margin:0 auto}
+  .back{position:fixed;top:10px;left:10px;z-index:9999;font:700 14px
+    -apple-system,BlinkMacSystemFont,sans-serif;color:#26221c;text-decoration:none;
+    background:rgba(255,255,255,0.95);padding:7px 14px;border-radius:999px;
+    border:1px solid #e5dfd5;box-shadow:0 1px 4px rgba(0,0,0,0.18)}
+  .backlink{text-align:center;margin:30px 0 0}
+  .backlink a{display:inline-block;color:var(--muted);text-decoration:none;
+    font-size:.95rem;border:1px solid var(--line);border-radius:999px;
+    padding:9px 20px;transition:color 0.2s ease,border-color 0.2s ease}
+  .backlink a:hover{color:var(--flow);border-color:var(--flow)}
+</style>
+</head>
+<body>
+<a class="back" href="../../projects/">&#8249; Projects</a>
+<main>
+  <h1>Life in weeks</h1>
+  <p class="sub">An 80-year life is about 4,000 weeks. Enter a birth year and see
+  how many are behind you, how many may be ahead, and why the years feel faster
+  as we go.</p>
+
+  <div class="card">
+    <div class="row">
+      <div class="field">
+        <label for="year">Year of birth</label>
+        <input id="year" type="number" min="1900" placeholder="1985">
+      </div>
+      <div class="field">
+        <label for="lifespan">Assumed lifespan</label>
+        <select id="lifespan">
+          <option value="70">70 years</option>
+          <option value="80" selected>80 years</option>
+          <option value="90">90 years</option>
+          <option value="100">100 years</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="country">Or set it from a country</label>
+        <select id="country"><option value="">choose a country</option></select>
+      </div>
+      <button id="go">Show my weeks</button>
+    </div>
+    <p class="err" id="err"></p>
+    <p class="note" id="src" hidden></p>
+    <p class="note">Rough is fine: we take 1 January of the year. Everything runs
+    in your browser; your answer is never stored or sent anywhere.</p>
+  </div>
+
+  <div id="out" hidden>
+    <div class="stats">
+      <div class="stat"><b id="st-age">&nbsp;</b><span>years old, roughly</span></div>
+      <div class="stat"><b id="st-lived">&nbsp;</b><span>weeks lived*</span></div>
+      <div class="stat"><b id="st-left">&nbsp;</b><span id="st-left-label">weeks left, on this assumption</span></div>
+      <div class="stat"><b id="st-pct">&nbsp;</b><span>of the river is behind you</span></div>
+    </div>
+    <p class="note">* approximate: lived is counted from 1 January of the year
+    you entered, and the total simply assumes the lifespan chosen above.</p>
+
+    <h2>Your river of life</h2>
+    <div class="gridwrap">
+    <svg id="river" viewBox="0 0 920 270" role="img" aria-label="The KL river of life at dusk: a boat with a lantern marks this week on the river; the warm light behind it is your journey so far, the lit water ahead is to come, and past the city the water turns golden in bonus years"></svg>
+    <div class="ticks" id="ticks"></div>
+    <p class="axis">age in years</p>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--lamp)"></i>journey lived</span>
+      <span><i style="background:var(--lamp);border-radius:50%;outline:2px solid var(--now);outline-offset:1px"></i>this week (you)</span>
+      <span><i style="background:#8fd6e4"></i>the flow ahead</span>
+      <span id="leg-bonus" hidden><i style="background:var(--gold)"></i>bonus water</span>
+    </div>
+
+    <h2>Why the years feel faster</h2>
+    <p>Two forces. Each new year is a smaller share of your whole life so far:
+    half of it at two, a fiftieth at fifty. And routine years blur together:
+    as William James put it in 1890, the days and weeks smooth themselves out
+    in recollection, and the years grow hollow and collapse. The model below
+    (Shiltsev, 2023) captures both:</p>
+    <div class="bars" id="bars"></div>
+    <p id="percep-you" class="note"></p>
+    <p class="note">Model: novelty-of-experience model, Shiltsev (2023),
+    <i>Nonlinear Dynamics, Psychology, and Life Sciences</i> (arXiv:2310.05945);
+    novelty argument: James (1890); earlier proportional models: Janet (1877),
+    Lemlich (1975); empirical support: Wittmann &amp; Lehnhoff (2005),
+    <i>Psychological Reports</i>, 97, 921-935.</p>
+
+    <p class="encourage" id="encourage"></p>
+  </div>
+
+  <p class="backlink"><a href="../../projects/">&#8249; Back to projects</a></p>
+</main>
+<footer>life-weeks &middot; runs entirely in your browser &middot; nothing is stored or sent</footer>
+
+<script>
+'use strict';
+/* life expectancy at birth, both sexes, 2024: World Bank (SP.DYN.LE00.IN, UN World Population Prospects) */
+const COUNTRIES={"Afghanistan":66.3,"Albania":79.8,"Algeria":76.5,"American Samoa":73.0,"Andorra":84.2,"Angola":64.8,"Antigua and Barbuda":77.8,"Argentina":77.5,"Armenia":78.3,"Aruba":76.5,"Australia":83.1,"Austria":82.0,"Azerbaijan":74.6,"Bahamas":74.7,"Bahrain":81.4,"Bangladesh":74.9,"Barbados":76.3,"Belarus":74.4,"Belgium":82.3,"Belize":73.7,"Benin":61.0,"Bermuda":82.5,"Bhutan":73.3,"Bolivia":68.7,"Bosnia and Herzegovina":78.0,"Botswana":69.3,"Brazil":76.0,"British Virgin Islands":77.4,"Brunei":75.5,"Bulgaria":75.8,"Burkina Faso":61.3,"Burundi":63.8,"Cabo Verde":76.2,"Cambodia":70.8,"Cameroon":64.0,"Canada":82.1,"Cayman Islands":80.5,"Central African Republic":57.7,"Chad":55.2,"Channel Islands":81.2,"Chile":81.4,"China":78.0,"Colombia":77.9,"Comoros":67.0,"Congo (Brazzaville)":66.0,"Costa Rica":81.0,"Cote d'Ivoire":62.1,"Croatia":78.9,"Cuba":78.3,"Curacao":77.0,"Cyprus":81.8,"Czechia":80.0,"DR Congo":62.1,"Denmark":82.3,"Djibouti":66.2,"Dominica":71.3,"Dominican Republic":73.9,"Ecuador":77.6,"Egypt":71.8,"El Salvador":72.3,"Equatorial Guinea":63.9,"Eritrea":68.9,"Estonia":79.3,"Eswatini":64.3,"Ethiopia":67.6,"Faroe Islands":83.1,"Fiji":67.5,"Finland":82.3,"France":83.0,"French Polynesia":84.2,"Gabon":68.5,"Gambia":66.1,"Georgia":74.7,"Germany":80.8,"Ghana":65.7,"Gibraltar":83.6,"Greece":81.8,"Greenland":70.3,"Grenada":75.4,"Guam":77.4,"Guatemala":72.7,"Guinea":60.9,"Guinea-Bissau":64.3,"Guyana":70.3,"Haiti":65.1,"High income":80.4,"Honduras":73.0,"Hong Kong":85.4,"Hungary":76.7,"Iceland":82.8,"India":72.2,"Indonesia":71.3,"Iran":77.9,"Iraq":72.4,"Ireland":83.0,"Isle of Man":81.1,"Israel":83.2,"Italy":84.0,"Jamaica":71.6,"Japan":84.0,"Jordan":78.0,"Kazakhstan":74.5,"Kenya":63.8,"Kiribati":66.6,"Kosovo":78.2,"Kuwait":84.6,"Kyrgyzstan":72.4,"Laos":69.2,"Latvia":76.4,"Lebanon":77.9,"Lesotho":57.8,"Liberia":62.3,"Libya":71.1,"Liechtenstein":84.2,"Lithuania":77.2,"Low income":65.2,"Lower middle income":69.5,"Luxembourg":83.2,"Macao":83.3,"Madagascar":63.8,"Malawi":67.6,"Malaysia":76.8,"Maldives":81.3,"Mali":60.7,"Malta":83.0,"Marshall Islands":67.1,"Mauritania":68.7,"Mauritius":73.8,"Mexico":75.3,"Micronesia":67.4,"Moldova":71.3,"Monaco":86.5,"Mongolia":72.4,"Montenegro":77.9,"Morocco":75.5,"Mozambique":63.8,"Myanmar":67.1,"Namibia":67.5,"Naoero":62.3,"Nepal":70.6,"Netherlands":82.0,"New Caledonia":78.9,"New Zealand":82.0,"Nicaragua":75.1,"Niger":61.4,"Nigeria":54.6,"North Korea":73.7,"North Macedonia":76.6,"Northern Mariana Islands":78.9,"Norway":83.2,"Oman":80.2,"Pakistan":67.8,"Palau":69.4,"Panama":79.8,"Papua New Guinea":66.3,"Paraguay":74.0,"Peru":77.9,"Philippines":69.9,"Poland":78.4,"Portugal":82.4,"Puerto Rico (US)":81.9,"Qatar":82.5,"Romania":76.5,"Russia":73.4,"Rwanda":68.0,"Saint Kitts and Nevis":72.3,"Saint Lucia":72.8,"Saint Vincent and the Grenadines":71.4,"Samoa":71.8,"San Marino":85.8,"Sao Tome and Principe":69.9,"Saudi Arabia":79.0,"Senegal":68.9,"Serbia":76.0,"Seychelles":76.3,"Sierra Leone":62.0,"Singapore":83.3,"Sint Maarten (Dutch part)":76.5,"Slovakia":78.4,"Slovenia":82.3,"Solomon Islands":70.7,"Somalia, Fed. Rep.":59.0,"South Africa":66.3,"South Korea":83.6,"South Sudan":57.7,"Spain":83.9,"Sri Lanka":77.7,"St. Martin (French part)":80.4,"Sudan":66.5,"Suriname":73.8,"Sweden":84.1,"Switzerland":84.4,"Syria":72.6,"Tajikistan":71.9,"Tanzania":67.2,"Thailand":76.6,"Timor-Leste":67.9,"Togo":62.9,"Tonga":73.1,"Trinidad and Tobago":73.6,"Tunisia":76.7,"Turkey":77.4,"Turkmenistan":70.2,"Turks and Caicos Islands":78.2,"Tuvalu":67.3,"Uganda":68.5,"Ukraine":74.7,"United Arab Emirates":83.1,"United Kingdom":81.4,"United States":78.9,"Upper middle income":76.0,"Uruguay":78.3,"Uzbekistan":72.5,"Vanuatu":71.7,"Venezuela":72.7,"Vietnam":74.7,"Virgin Islands (U.S.)":80.8,"West Bank and Gaza":69.2,"Yemen":69.4,"Zambia":66.5,"Zimbabwe":63.1};
+const DATA_SOURCE='World Bank, life expectancy at birth (UN World Population Prospects), 2024';
+const $=(id)=>document.getElementById(id);
+const WEEKS_PER_YEAR=52;
+
+/* felt-life model: novelty-of-experience model, Shiltsev (2023), eq. 11:
+   S(R) = Q sqrt(ln(1+R^2/tau^2)), published variant tau=20 (half-felt-life age 20) */
+const TAU=20;
+const feltPct=(n,L)=>100*Math.sqrt(Math.log(1+(n/TAU)**2)/Math.log(1+(L/TAU)**2));
+const halfLifeAge=(L)=>Math.round(TAU*Math.sqrt(Math.exp(Math.log(1+(L/TAU)**2)/4)-1));
+
+function render(cols,livedTotal,bonusStart){
+  /* the KL river of life: a dusk scene along the lit river through the city;
+     the boat's lantern is this week, the warm light behind it is the journey
+     lived, the lit water ahead is to come, and in bonus years the water turns
+     golden past the assumed lifespan */
+  const W=920,H=270,pad=20;
+  const totalWeeks=cols*WEEKS_PER_YEAR;
+  const fx=w=>w/totalWeeks;
+  const X=w=>pad+fx(w)*(W-2*pad);
+  const xL=X(livedTotal);
+  const xT0=bonusStart===null?null:X(bonusStart);
+
+  /* river edges: two gentle out-of-phase curves */
+  const yT=x=>142+10*Math.sin(x/210+0.6);
+  const yB=x=>216+8*Math.sin(x/170+2.2);
+  const yC=x=>(yT(x)+yB(x))/2;
+  let d='';
+  for(let x=pad;x<=W-pad;x+=4) d+=(x===pad?'M':'L')+x+' '+yT(x).toFixed(1)+' ';
+  for(let x=W-pad;x>=pad;x-=4) d+='L'+x+' '+yB(x).toFixed(1)+' ';
+  const bandD=d+'Z';
+  const edgePath=yF=>{
+    let p='';
+    for(let x=pad;x<=W-pad;x+=6) p+=(x===pad?'M':'L')+x+' '+yF(x).toFixed(1)+' ';
+    return p;
+  };
+
+  /* water: the lit river */
+  const water='<path d="'+bandD+'" fill="url(#rvWater)"/>'+
+    '<path d="'+edgePath(yT)+'" fill="none" stroke="#86d4e2" stroke-opacity="0.55" stroke-width="1.5"/>';
+
+  /* centre light line: warm lantern light behind the boat, LED cyan ahead */
+  const half=(x0,x1,col,op)=>{
+    let p='';
+    for(let x=x0;x<=x1;x+=6) p+=(x===x0?'M':'L')+x+' '+yC(x).toFixed(1)+' ';
+    return '<path d="'+p+'" fill="none" stroke="'+col+'" stroke-opacity="'+op+
+      '" stroke-width="3" stroke-linecap="round"/>';
+  };
+  const lights=half(pad,Math.max(pad+1,xL),'#f6cd8d','0.95')+
+    half(Math.min(xL,W-pad-1),W-pad,'#9fe4ef','0.9');
+
+  /* shimmer: short glints on the water, warm behind the boat, cool ahead */
+  let shimmer='';
+  for(let i=0;i<26;i++){
+    const sx=pad+10+((i*127)%(W-2*pad-20));
+    const sy=yC(sx)+((i%3)-1)*15;
+    const len=7+(i%4)*4;
+    shimmer+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+(sx+len).toFixed(1)+
+      '" y2="'+sy.toFixed(1)+'" stroke="'+(sx<xL?'#f6cd8d':'#9fe4ef')+
+      '" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>';
+  }
+
+  /* my boat evolves with age: six styles, sampan to grand junk */
+  const myBoat=(x,tier)=>{
+    const y=yC(x)-2,s=1+tier*0.1;
+    const w=[13,14.5,16,17.5,19,21][tier],dp=[7,7.5,8,9,10,11][tier];
+    const st=[0,0,0,3,5,7][tier],bw=[0,3,4,5,6,8][tier];
+    let b='<g>'+
+      '<circle cx="'+(x+10*s).toFixed(1)+'" cy="'+(y-6).toFixed(1)+'" r="13" fill="url(#rvLamp)"/>'+
+      '<path d="M'+(x-w*s).toFixed(1)+' '+(y-st*s).toFixed(1)+' Q '+x.toFixed(1)+' '+
+      (y+dp*s).toFixed(1)+' '+(x+w*s).toFixed(1)+' '+(y-bw*s).toFixed(1)+
+      ' Q '+x.toFixed(1)+' '+(y+dp*s*0.45).toFixed(1)+' '+(x-w*s).toFixed(1)+' '+
+      (y-st*s).toFixed(1)+' Z" fill="#4e3d33"/>'+
+      '<path d="M'+(x-w*s+2*s).toFixed(1)+' '+(y-st*s+1.5).toFixed(1)+' Q '+x.toFixed(1)+' '+
+      (y+dp*s*0.55).toFixed(1)+' '+(x+w*s-2*s).toFixed(1)+' '+(y-bw*s+1.5).toFixed(1)+
+      '" fill="none" stroke="#93735a" stroke-width="1"/>';
+    let mast='',sail='',canopy='',trim='';
+    if(tier>=3){
+      const mx=x-11*s,mt=y-22*s;
+      mast='<line x1="'+mx.toFixed(1)+'" y1="'+(y-2).toFixed(1)+'" x2="'+mx.toFixed(1)+
+        '" y2="'+mt.toFixed(1)+'" stroke="#4e3d33" stroke-width="1.6"/>'+
+        '<path d="M'+mx.toFixed(1)+' '+mt.toFixed(1)+' L'+(mx+10*s).toFixed(1)+' '+
+        (mt+3*s).toFixed(1)+' L'+mx.toFixed(1)+' '+(mt+6*s).toFixed(1)+' Z" fill="#c98a3a"/>';
+    }
+    if(tier>=4){
+      const mx=x-11*s;
+      sail='<path d="M'+mx.toFixed(1)+' '+(y-20*s).toFixed(1)+' L'+(mx+18*s).toFixed(1)+' '+
+        (y-14*s).toFixed(1)+' L'+(mx+15*s).toFixed(1)+' '+(y-6*s).toFixed(1)+' L'+mx.toFixed(1)+
+        ' '+(y-9*s).toFixed(1)+' Z" fill="#e0cda4" opacity="0.92"/>';
+      for(let k=1;k<=2;k++){
+        sail+='<line x1="'+(mx+3*s).toFixed(1)+'" y1="'+(y-17*s+k*4.5*s).toFixed(1)+
+          '" x2="'+(mx+16*s).toFixed(1)+'" y2="'+(y-13.5*s+k*4.5*s).toFixed(1)+
+          '" stroke="#b8a37e" stroke-width="0.7"/>';
+      }
+    }
+    if(tier>=2){
+      canopy='<path d="M'+(x-7*s).toFixed(1)+' '+(y-3*s).toFixed(1)+' Q '+x.toFixed(1)+' '+
+        (y-13*s).toFixed(1)+' '+(x+7*s).toFixed(1)+' '+(y-3*s).toFixed(1)+
+        ' Z" fill="#7a5c42"/>';
+    }
+    if(tier>=5){
+      trim='<rect x="'+(x-2*s).toFixed(1)+'" y="'+(y-8*s).toFixed(1)+'" width="'+(9*s).toFixed(1)+
+        '" height="'+(6*s).toFixed(1)+'" fill="#5c4636"/>'+
+        '<path d="M'+(x-w*s+2*s).toFixed(1)+' '+(y-st*s+2.5).toFixed(1)+' Q '+x.toFixed(1)+' '+
+        (y+dp*s*0.6).toFixed(1)+' '+(x+w*s-2*s).toFixed(1)+' '+(y-bw*s+2.5).toFixed(1)+
+        '" fill="none" stroke="#c98a3a" stroke-width="1"/>';
+    }
+    return b+mast+sail+canopy+trim+
+      '<circle cx="'+(x+10*s).toFixed(1)+'" cy="'+(y-6).toFixed(1)+'" r="3" fill="#ffd28a"/></g>';
+  };
+  const myTier=state.ageYears<13?0:state.ageYears<20?1:state.ageYears<30?2:
+    state.ageYears<40?3:state.ageYears<55?4:5;
+  const boat=myBoat(xL,myTier);
+
+  /* skyline: little-3D blocks on the far bank, KL landmarks, Merdeka 118 */
+  let city='';
+  [[40,34,26],[86,26,40],[124,44,30],[180,30,22],[222,38,48],[274,26,34],
+   [312,48,26],[358,30,40],[452,26,30],[548,26,28],
+   [668,30,36],[716,26,26],[760,36,30],[812,44,42],[864,30,26]].forEach((b,bi)=>{
+    const x=b[0],w=b[1],h=b[2],y=118;
+    city+='<rect x="'+x+'" y="'+(y-h)+'" width="'+w+'" height="'+h+'" fill="#5b6694"/>'+
+      '<path d="M'+x+' '+(y-h)+' L'+(x+7)+' '+(y-h-5)+' L'+(x+w+8)+' '+(y-h-5)+
+      ' L'+(x+w)+' '+(y-h)+' Z" fill="#6d78a8"/>'+
+      '<path d="M'+(x+w)+' '+(y-h)+' L'+(x+w+8)+' '+(y-h-5)+' L'+(x+w+8)+' '+y+
+      ' L'+(x+w)+' '+y+' Z" fill="#4a547e"/>';
+    for(let wx=x+6;wx<x+w-3;wx+=9) city+='<circle cx="'+wx+'" cy="'+(y-h+9+(bi%3)*8)+
+      '" r="1.6" fill="#f2b45c" opacity="0.8"/>';
+  });
+  city+=
+    /* Merdeka 118: the tapered giant with its needle */
+    '<path d="M399 118 L405 58 L408 36 L410 26 L412 36 L415 58 L421 118 Z" fill="#7983b3"/>'+
+    '<line x1="410" y1="26" x2="410" y2="16" stroke="#7983b3" stroke-width="2"/>'+
+    /* KL Tower */
+    '<rect x="500" y="74" width="10" height="44" fill="#7983b3"/>'+
+    '<ellipse cx="505" cy="70" rx="13" ry="8" fill="#7983b3"/>'+
+    '<line x1="505" y1="62" x2="505" y2="40" stroke="#7983b3" stroke-width="2"/>'+
+    /* Petronas Twins */
+    '<rect x="586" y="52" width="14" height="66" fill="#7983b3"/>'+
+    '<rect x="624" y="52" width="14" height="66" fill="#7983b3"/>'+
+    '<rect x="598" y="86" width="28" height="4" fill="#7983b3"/>'+
+    '<line x1="593" y1="52" x2="593" y2="32" stroke="#7983b3" stroke-width="2"/>'+
+    '<line x1="631" y1="52" x2="631" y2="32" stroke="#7983b3" stroke-width="2"/>';
+  /* tiny tourists at the base of the landmarks, some waving for photos */
+  [[396,1],[406,0],[416,0],
+   [492,0],[498,1],[507,0],[515,0],[522,1],
+   [578,1],[584,0],[596,0],[607,1],[618,0],[632,0],[646,0]].forEach(p=>{
+    const px=p[0],fy=118,wv=p[1];
+    city+='<g stroke="#3d4c6b" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.8">'+
+      '<circle cx="'+px+'" cy="'+(fy-9.4)+'" r="1.4" fill="#3d4c6b" stroke="none"/>'+
+      '<line x1="'+px+'" y1="'+(fy-8).toFixed(1)+'" x2="'+px+'" y2="'+(fy-4).toFixed(1)+'"/>'+
+      (wv
+        ?'<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px+2.4).toFixed(1)+'" y2="'+(fy-9.6).toFixed(1)+'"/>'+
+         '<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px-2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>'
+        :'<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px-2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>'+
+         '<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px+2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>')+
+      '<line x1="'+px+'" y1="'+(fy-4).toFixed(1)+'" x2="'+(px-1.6).toFixed(1)+'" y2="'+fy+'"/>'+
+      '<line x1="'+px+'" y1="'+(fy-4).toFixed(1)+'" x2="'+(px+1.6).toFixed(1)+'" y2="'+fy+'"/>'+
+      '</g>';
+  });
+
+  /* milestone lanterns at the turning points; each lantern grows grander
+     with age: bigger glow and body, deeper colour, more ribs, caps, tassels;
+     age 3 is the dawn of remembered life, so it gets the first small one */
+  const lantern=(lx,ly,tier)=>{
+    const g=[8,11,14,17,21][tier],rx=[3.5,4.5,5.5,6.5,8][tier],ry=[5,6.5,8,9.5,11.5][tier];
+    const body=['#f7b95d','#f5ae4e','#f2a240','#ef9636','#ec8c2c'][tier];
+    const rib=['#c98a3a','#c07f30','#b87426','#b06a1e','#a86116'][tier];
+    const ribs=[2,2,3,4,5][tier];
+    let s='<g>'+
+      '<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="'+g+
+      '" fill="url(#rvLamp)" opacity="'+(0.55+tier*0.08).toFixed(2)+'"/>'+
+      '<ellipse cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" rx="'+rx+'" ry="'+ry+
+      '" fill="'+body+'" stroke="'+rib+'" stroke-width="0.8"/>';
+    for(let r=1;r<=ribs;r++){
+      const o=rx*r/(ribs+1);
+      s+='<path d="M'+(lx-o).toFixed(1)+' '+(ly-ry*0.85).toFixed(1)+' Q '+lx.toFixed(1)+' '+
+        ly.toFixed(1)+' '+(lx-o).toFixed(1)+' '+(ly+ry*0.85).toFixed(1)+
+        ' M'+(lx+o).toFixed(1)+' '+(ly-ry*0.85).toFixed(1)+' Q '+lx.toFixed(1)+' '+
+        ly.toFixed(1)+' '+(lx+o).toFixed(1)+' '+(ly+ry*0.85).toFixed(1)+
+        '" fill="none" stroke="'+rib+'" stroke-width="0.6"/>';
+    }
+    s+='<rect x="'+(lx-rx*0.55).toFixed(1)+'" y="'+(ly-ry-1.8).toFixed(1)+
+      '" width="'+(rx*1.1).toFixed(1)+'" height="1.8" fill="'+rib+'"/>'+
+      '<rect x="'+(lx-rx*0.55).toFixed(1)+'" y="'+(ly+ry).toFixed(1)+
+      '" width="'+(rx*1.1).toFixed(1)+'" height="1.8" fill="'+rib+'"/>';
+    if(tier>=2) s+='<line x1="'+lx.toFixed(1)+'" y1="'+(ly+ry+1.8).toFixed(1)+
+      '" x2="'+lx.toFixed(1)+'" y2="'+(ly+ry+3+tier).toFixed(1)+
+      '" stroke="'+rib+'" stroke-width="0.8"/>'+
+      '<circle cx="'+lx.toFixed(1)+'" cy="'+(ly+ry+4+tier).toFixed(1)+'" r="1.3" fill="'+body+'"/>';
+    if(tier>=4) s+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="1.8" fill="#ffe9b8"/>';
+    return s+'</g>';
+  };
+  let lanterns='';
+  [[3,0],[21,1],[30,2],[40,3],[60,4]].forEach(p=>{
+    const w=p[0]*WEEKS_PER_YEAR;
+    if(w>=totalWeeks) return;
+    const lx=X(w);
+    lanterns+=lantern(lx,yC(lx)-4,p[1]);
+  });
+
+  /* companion boats: friends and family, plenty in youth, fading with age */
+  let companions='';
+  [[12,0],[17,1],[22,2],[27,0],[31,1],[36,2],[42,0],[48,1]].forEach((c,i)=>{
+    const w=c[0]*WEEKS_PER_YEAR;
+    if(w>=totalWeeks) return;
+    const bx=X(w),by=yC(bx)+((i%3)-1)*10;
+    const fade=c[0]<=40?1:Math.max(0.4,(55-c[0])/15);
+    const size=1-(i%2)*0.18;
+    companions+='<g opacity="'+(0.9*fade).toFixed(2)+'">'+
+      '<path d="M'+(bx-11*size).toFixed(1)+' '+by.toFixed(1)+' Q '+bx.toFixed(1)+' '+
+      (by+9*size).toFixed(1)+' '+(bx+11*size).toFixed(1)+' '+by.toFixed(1)+
+      ' Q '+bx.toFixed(1)+' '+(by+4.5*size).toFixed(1)+' '+(bx-11*size).toFixed(1)+
+      ' '+by.toFixed(1)+' Z" fill="#3d5568"/>'+
+      '<path d="M'+(bx-11*size).toFixed(1)+' '+by.toFixed(1)+' Q '+bx.toFixed(1)+' '+
+      (by+4.5*size).toFixed(1)+' '+(bx+11*size).toFixed(1)+' '+by.toFixed(1)+
+      '" fill="none" stroke="#8fa5b8" stroke-width="0.9"/></g>';
+  });
+
+  /* a few stickmen watching from the promenade */
+  let stickmen='';
+  [[200,0],[420,1],[660,0],[850,1]].forEach(p=>{
+    const sx=p[0],fy=yB(sx)+7;
+    stickmen+='<g stroke="#33415e" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.85">'+
+      '<circle cx="'+sx+'" cy="'+(fy-14).toFixed(1)+'" r="2.3" fill="#33415e" stroke="none"/>'+
+      '<line x1="'+sx+'" y1="'+(fy-11.5).toFixed(1)+'" x2="'+sx+'" y2="'+(fy-5).toFixed(1)+'"/>'+
+      (p[1]
+        ?'<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx+4).toFixed(1)+'" y2="'+(fy-14).toFixed(1)+'"/>'+
+         '<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx-4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>'
+        :'<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx-4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>'+
+         '<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx+4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>')+
+      '<line x1="'+sx+'" y1="'+(fy-5).toFixed(1)+'" x2="'+(sx-3).toFixed(1)+'" y2="'+fy.toFixed(1)+'"/>'+
+      '<line x1="'+sx+'" y1="'+(fy-5).toFixed(1)+'" x2="'+(sx+3).toFixed(1)+'" y2="'+fy.toFixed(1)+'"/>'+
+      '</g>';
+  });
+
+  /* banks: far strip under the city, near promenade with lamps;
+     both, like sky and river, span exactly pad..W-pad so every layer
+     ends on the same vertical lines */
+  let far='M'+pad+' 118 L'+(W-pad)+' 118';
+  for(let x=W-pad;x>=pad;x-=8) far+=' L'+x+' '+yT(x).toFixed(1);
+  far+=' Z';
+  let near='M'+pad+' '+yB(pad).toFixed(1);
+  for(let x=pad;x<=W-pad;x+=8) near+=' L'+x+' '+yB(x).toFixed(1);
+  near+=' L'+(W-pad)+' 270 L'+pad+' 270 Z';
+  let promenade='M';
+  for(let x=pad;x<=W-pad;x+=8) promenade+=(x===pad?'':' L')+x+' '+(yB(x)+7).toFixed(1);
+  let lamps='';
+  for(let x=110;x<=W-110;x+=175){
+    const ly=yB(x)+7;
+    lamps+='<line x1="'+x+'" y1="'+ly.toFixed(1)+'" x2="'+x+'" y2="'+(ly-16).toFixed(1)+
+      '" stroke="#3f4a6e" stroke-width="2"/>'+
+      '<circle cx="'+x+'" cy="'+(ly-18).toFixed(1)+'" r="2.5" fill="#f2b45c"/>'+
+      '<circle cx="'+x+'" cy="'+(ly-18).toFixed(1)+'" r="7" fill="url(#rvLamp)" opacity="0.5"/>';
+  }
+  const banks='<path d="'+far+'" fill="#67739c"/>'+
+    '<path d="'+near+'" fill="#57648a"/>'+
+    '<path d="'+promenade+'" fill="none" stroke="#8d97bd" stroke-opacity="0.5" stroke-width="1.5"/>'+
+    lamps;
+
+  /* two quiet suns above the skyline: dawn at the start, dusk at the assumed end */
+  const duskX=Math.min(bonusStart===null?W-pad-24:X(bonusStart),W-pad-24);
+  const duskR=bonusStart===null?9:12;
+  const sun='<circle cx="70" cy="52" r="30" fill="url(#rvSun)" opacity="0.5"/>'+
+    '<circle cx="70" cy="52" r="8" fill="#ffe3ae"/>'+
+    '<circle cx="'+duskX.toFixed(1)+'" cy="46" r="34" fill="url(#rvSun)" opacity="0.55"/>'+
+    '<circle cx="'+duskX.toFixed(1)+'" cy="46" r="'+duskR+'" fill="#ffc98a"/>';
+
+  /* bonus: golden water past the assumed lifespan */
+  const bonusWater=xT0===null?'':'<path d="'+bandD+'" fill="url(#rvGold)"/>';
+
+  /* the assumption: dashed gold marker */
+  const t0=xT0===null?'':'<line x1="'+xT0.toFixed(1)+'" y1="108" x2="'+xT0.toFixed(1)+
+    '" y2="252" stroke="#d9a441" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 4"/>';
+
+  $('river').innerHTML=
+    '<defs>'+
+    '<linearGradient id="rvSky" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#f9f0e1"/><stop offset="0.55" stop-color="#e3e2f2"/>'+
+    '<stop offset="1" stop-color="#bcc6ec"/></linearGradient>'+
+    '<linearGradient id="rvWater" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#235d6e"/><stop offset="0.55" stop-color="#2f8ba0"/>'+
+    '<stop offset="1" stop-color="#3aa5b5"/></linearGradient>'+
+    '<linearGradient id="rvGold" gradientUnits="userSpaceOnUse" x1="'+
+    (xT0===null?0:xT0.toFixed(1))+'" y1="0" x2="920" y2="0">'+
+    '<stop offset="0" stop-color="#ffc46a" stop-opacity="0"/>'+
+    '<stop offset="1" stop-color="#ffc46a" stop-opacity="0.6"/></linearGradient>'+
+    '<radialGradient id="rvSun"><stop offset="0" stop-color="#ffdf9e" stop-opacity="0.9"/>'+
+    '<stop offset="1" stop-color="#ffdf9e" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="rvLamp"><stop offset="0" stop-color="#ffd9a0" stop-opacity="0.85"/>'+
+    '<stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>'+
+    /* soft-edge mask: the scene blends into the paper at both ends */
+    '<linearGradient id="rvSoftG" x1="0" y1="0" x2="1" y2="0">'+
+    '<stop offset="0" stop-color="#fff" stop-opacity="0"/>'+
+    '<stop offset="0.05" stop-color="#fff" stop-opacity="1"/>'+
+    '<stop offset="0.95" stop-color="#fff" stop-opacity="1"/>'+
+    '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+    '<mask id="rvSoft"><rect x="0" y="0" width="920" height="270" fill="url(#rvSoftG)"/></mask>'+
+    '</defs>'+
+    '<g mask="url(#rvSoft)">'+
+    '<rect x="20" y="0" width="880" height="130" fill="url(#rvSky)"/>'+sun+city+banks+
+    water+stickmen+(bonusStart===null?'':t0)+bonusWater+shimmer+lights+lanterns+companions+boat+
+    '</g>';
+  $('river').setAttribute('aria-label', bonusStart===null
+    ? livedTotal+' of '+totalWeeks+' weeks lived, '+(totalWeeks-livedTotal)+' to come'
+    : livedTotal+' weeks lived: '+bonusStart+' assumed plus '+
+      (livedTotal-bonusStart)+' bonus weeks past it');
+
+  /* decade ticks and the bonus assumption label, positioned by percent
+     through the same week mapping as the scene */
+  const tx=w=>(X(w)/W*100).toFixed(2);
+  let t='';
+  for(let a=0;a<=cols;a+=10) t+='<b style="left:'+tx(a*WEEKS_PER_YEAR)+'%">'+a+'</b>';
+  if(xT0!==null) t+='<i style="left:'+tx(bonusStart)+'%">assumed lifespan</i>';
+  $('ticks').innerHTML=t;
+}
+
+const state={livedWeeks:0,ageYears:0,lifespan:80};
+
+function compute(){
+  const err=$('err'); err.textContent='';
+  const year=parseInt($('year').value,10);
+  const lifespan=parseInt($('lifespan').value,10);
+  const now=new Date();
+  if(!year||year<1900){err.textContent='Enter a year from 1900 onwards.';return;}
+  if(year>now.getFullYear()){err.textContent='That year is in the future.';return;}
+
+  const dob=new Date(year,0,1);
+  const days=Math.max(0,Math.floor((now-dob)/86400000));
+  state.lifespan=lifespan;
+  state.ageYears=Math.floor(days/365.25);
+
+  const T=lifespan*WEEKS_PER_YEAR;
+  const livedTotal=Math.floor(days/7);
+  const bonus=Math.max(0,livedTotal-T);
+  const inBonus=bonus>0;
+  state.livedWeeks=Math.min(livedTotal,T);
+  const left=T-state.livedWeeks;
+  const pct=Math.round(100*state.livedWeeks/T);
+  $('st-age').textContent='~'+state.ageYears;
+  $('st-lived').textContent=livedTotal.toLocaleString()+' / '+T.toLocaleString()+'*';
+  $('st-left').textContent=inBonus?('+'+bonus.toLocaleString()):('~'+left.toLocaleString());
+  $('st-left-label').textContent=inBonus?'bonus weeks lived':'weeks left, on this assumption';
+  $('st-pct').textContent=pct+'%';
+  $('leg-bonus').hidden=!inBonus;
+  render(lifespan+(inBonus?Math.ceil(bonus/WEEKS_PER_YEAR):0),livedTotal,inBonus?T:null);
+
+  /* felt-life progress curve by age */
+  const L=lifespan;
+  const demo=[10,20,30,40,50,60,70].filter(a=>a<L);
+  $('bars').innerHTML=demo.map(a=>{
+    const f=Math.round(feltPct(a,L));
+    return '<div class="bar"><span>age '+a+'</span><i style="width:'+f+'%"></i><em>'+f+'%</em></div>';
+  }).join('');
+
+  const feltNow=Math.round(feltPct(Math.min(state.ageYears,L),L));
+  const halfAge=halfLifeAge(L);
+  const article=/^(8\d|11|18)$/.test(String(L))?'an':'a';
+  $('percep-you').textContent=inBonus
+    ? 'For you: at '+state.ageYears+' you have already lived past the whole of '+
+      article+' '+L+'-year life. All of its felt time is behind you, and every '+
+      'year since is a bonus the model never budgeted for.'
+    : 'For you: about '+feltNow+'% of the felt time of '+
+      article+' '+L+'-year life is already behind you at '+state.ageYears+', and the '+
+      'halfway point landed around age '+halfAge+'. A soft conceptual model, not '+
+      'settled science.';
+
+  const encSvg=
+    '<svg class="enc-icon" viewBox="0 0 96 96" aria-hidden="true">'+
+    '<defs>'+
+    '<radialGradient id="gfGlow" cx="0.5" cy="0.45" r="0.6">'+
+    '<stop offset="0" stop-color="#f6e8d2" stop-opacity="0.55"/>'+
+    '<stop offset="1" stop-color="#f6e8d2" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="gfShadow">'+
+    '<stop offset="0" stop-color="#26221c" stop-opacity="0.22"/>'+
+    '<stop offset="1" stop-color="#26221c" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="gfBoxV" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#ef957c"/><stop offset="0.5" stop-color="#e07a5f"/>'+
+    '<stop offset="1" stop-color="#c05f45"/></linearGradient>'+
+    '<linearGradient id="gfLidV" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#f6a98e"/><stop offset="1" stop-color="#e5806a"/></linearGradient>'+
+    '<linearGradient id="gfShadeR" x1="0" y1="0" x2="1" y2="0">'+
+    '<stop offset="0.55" stop-color="#7a3a28" stop-opacity="0"/>'+
+    '<stop offset="1" stop-color="#7a3a28" stop-opacity="0.16"/></linearGradient>'+
+    '<linearGradient id="gfRibH" x1="0" y1="0" x2="1" y2="0">'+
+    '<stop offset="0" stop-color="#f7dfa8"/><stop offset="0.5" stop-color="#e9bd6a"/>'+
+    '<stop offset="1" stop-color="#c1902f"/></linearGradient>'+
+    '<linearGradient id="gfBow" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#f6d494"/><stop offset="1" stop-color="#d9a441"/></linearGradient>'+
+    '</defs>'+
+    '<circle cx="48" cy="50" r="36" fill="url(#gfGlow)"/>'+
+    '<ellipse cx="48" cy="84" rx="25" ry="4" fill="url(#gfShadow)"/>'+
+    /* box: base then lid, each with a right-edge depth shade and a gold ribbon band */
+    '<rect x="26" y="50" width="44" height="30" rx="3" fill="url(#gfBoxV)"/>'+
+    '<rect x="26" y="50" width="44" height="30" rx="3" fill="url(#gfShadeR)"/>'+
+    '<rect x="44" y="50" width="8" height="30" fill="url(#gfRibH)"/>'+
+    '<rect x="27" y="50" width="42" height="1.4" fill="#8a4432" opacity="0.30"/>'+
+    '<rect x="22" y="38" width="52" height="12" rx="3" fill="url(#gfLidV)"/>'+
+    '<rect x="22" y="38" width="52" height="12" rx="3" fill="url(#gfShadeR)"/>'+
+    '<rect x="24" y="39.5" width="46" height="2" rx="1" fill="#ffffff" opacity="0.4"/>'+
+    '<rect x="44" y="38" width="8" height="12" fill="url(#gfRibH)"/>'+
+    '<path d="M44 38 V80" stroke="#b78630" stroke-opacity="0.45" stroke-width="0.7" fill="none"/>'+
+    '<path d="M52 38 V80" stroke="#b78630" stroke-opacity="0.45" stroke-width="0.7" fill="none"/>'+
+    /* ribbon tails draping onto the lid */
+    '<path d="M45.5 39 C44.5 42.5 43.5 44.5 41.5 46.5 L45.5 46.5 '+
+    'C46 43.5 46.3 41 46.6 39 Z" fill="url(#gfBow)"/>'+
+    '<path d="M50.5 39 C51.5 42.5 52.5 44.5 54.5 46.5 L50.5 46.5 '+
+    'C50 43.5 49.7 41 49.4 39 Z" fill="url(#gfBow)"/>'+
+    /* bow: two loops with inner shading, then the knot */
+    '<path d="M48 35.5 C42 27.5 30.5 26.5 30 32.5 C29.6 37.5 39 39.5 48 35.5 Z" '+
+    'fill="url(#gfBow)" stroke="#b78630" stroke-opacity="0.4" stroke-width="0.8"/>'+
+    '<path d="M48 35.5 C54 27.5 65.5 26.5 66 32.5 C66.4 37.5 57 39.5 48 35.5 Z" '+
+    'fill="url(#gfBow)" stroke="#b78630" stroke-opacity="0.4" stroke-width="0.8"/>'+
+    '<path d="M45 34 C41.5 30.5 35.5 29.5 33.5 32 C36 33.8 41 34.6 45 34 Z" fill="#c1902f" opacity="0.55"/>'+
+    '<path d="M51 34 C54.5 30.5 60.5 29.5 62.5 32 C60 33.8 55 34.6 51 34 Z" fill="#c1902f" opacity="0.55"/>'+
+    '<ellipse cx="48" cy="36.2" rx="4.6" ry="3.6" fill="url(#gfBow)" stroke="#b78630" stroke-opacity="0.4" stroke-width="0.8"/>'+
+    '<ellipse cx="48" cy="35" rx="2" ry="1.1" fill="#f9e3b4" opacity="0.85"/>'+
+    /* speculars */
+    '<path d="M30 53 C33 52.5 36 52.5 39 53" stroke="#ffffff" stroke-width="1.6" opacity="0.45" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="31.5" cy="27.5" r="1" fill="#ffffff" opacity="0.7"/>'+
+    '<circle cx="64.5" cy="27.5" r="1" fill="#ffffff" opacity="0.7"/>'+
+    '</svg>';
+  const encLines=inBonus
+    ? '<span class="enc-caps">The days ahead are a gift.</span>'+
+      '<span class="enc-script">You are '+Math.floor(bonus/WEEKS_PER_YEAR)+
+      ' years past it, and still counting.</span>'+
+      '<span class="enc-script">Every bonus week is yours: spend it well.</span>'
+    : '<span class="enc-caps">The days ahead are a gift.</span>'+
+      '<span class="enc-script">Let purpose guide the moments.</span>'+
+      '<span class="enc-script">Every week is yours to design with intention.</span>';
+  $('encourage').innerHTML=encSvg+encLines;
+
+  $('out').hidden=false;
+}
+$('go').addEventListener('click',compute);
+
+/* country list: one click sets the assumed lifespan */
+Object.keys(COUNTRIES).sort((x,y)=>x.localeCompare(y)).forEach(name=>{
+  const o=document.createElement('option');
+  o.value=name; o.textContent=name;
+  $('country').appendChild(o);
+});
+$('country').addEventListener('change',()=>{
+  const name=$('country').value;
+  const src=$('src');
+  if(!name){src.hidden=true;return;}
+  const le=COUNTRIES[name];
+  let opt=$('lifespan').querySelector('option[data-country]');
+  if(!opt){opt=document.createElement('option');opt.setAttribute('data-country','');$('lifespan').appendChild(opt);}
+  const yrs=Math.round(le);
+  opt.value=yrs;
+  opt.textContent=yrs+' years (life expectancy)';
+  $('lifespan').value=yrs;
+  src.hidden=false;
+  src.textContent=name+' life expectancy at birth: '+le+' years. Source: '+DATA_SOURCE+
+    ' (latest available year shown).';
+  if(!$('out').hidden)compute();
+});
+</script>
+</body>
+</html>

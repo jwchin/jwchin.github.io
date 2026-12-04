@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maze game — MVP mock-up (presentation · iPad)</title>
+<!-- Presentation edition — nick's version, 2026-11-24. Polished counterpart of the school maze
+     game (research.md demo row 6): the literal P4 EDB booklet project "Creating a Maze Game",
+     built our way — the child dictates changes, the AI agent types them, and the plan → edit →
+     run → test loop is shown for every change. Play with the pad or arrow keys; ask the agent
+     for one of three dictated changes; each change swaps to a harder hand-designed maze and is
+     logged in the build journey (the portfolio story). Rules-only game, no AI inside the maze
+     itself — the AI is the builder, and every change is a child's decision. Still a MOCK:
+     in-memory state, three fixed mazes, deterministic agent lines, offline, opens straight from
+     the file. NOT canonical until the build-course-proposal is accepted. -->
+<style>
+  :root{
+    /* games palette: warm rust accent · high-contrast neutrals */
+    --bg:#FAF7F4; --card:#FFFFFF;
+    --ink:#241D19; --muted:#7A6E66; --line:#E6DDD6;
+    --soft:#F1EAE4; --rust:#B4552D; --rust-soft:#F6E7DE; --ok:#256B46;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
+    font-family:Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.45;
+    background:#fff}
+
+  /* ---- iPad frame (landscape) ---- */
+  .device{width:min(920px,97vw); background:#0d0d10; border-radius:34px; padding:12px; position:relative;
+    box-shadow:0 30px 70px rgba(36,29,25,.32), 0 4px 14px rgba(36,29,25,.2), inset 0 0 0 2.5px #2c2c32}
+  .screen{background:var(--bg); border-radius:22px; overflow:hidden; height:min(620px,82vh); display:flex; flex-direction:column; position:relative}
+  .sbar{flex:none; height:40px; position:relative; display:flex; align-items:center; justify-content:space-between;
+    padding:10px 26px 0; color:var(--ink)}
+  .sbar .time{font-size:13px; font-weight:800; letter-spacing:.02em}
+  .sbar svg{display:block}
+  .navbar{flex:none; display:flex; align-items:center; gap:14px; padding:4px 22px 10px}
+  .navbar h1{margin:0; font-size:18px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .navbar .lvl{font-size:12px; font-weight:700; color:var(--muted)}
+  .navbar .spacer{flex:1}
+  .reset{font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; border:1.5px solid var(--ink);
+    background:var(--card); color:var(--ink); border-radius:99px; padding:7px 16px}
+  .reset:hover{background:var(--soft)}
+  .caption{max-width:640px; margin:16px auto 0; text-align:center; font-size:12px; color:#7a716b; line-height:1.5}
+
+  .hbar{flex:none; height:20px; display:grid; place-items:center}
+  .hbar i{width:140px; height:5px; border-radius:3px; background:rgba(36,29,25,.28)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px 16px}
+  .panelsub{font-size:12px; color:var(--muted); margin:0 0 12px}
+  .cols{display:grid; grid-template-columns:1fr 300px; gap:12px; align-items:start; padding:2px 22px 12px}
+  @media (max-width:720px){
+    body{padding:14px 8px}
+    .device{width:min(920px, calc(100vw - 24px))}
+    .screen{height:auto; min-height:92vh}
+    .cols{grid-template-columns:1fr; padding:2px 18px 12px}
+    .boardwrap{flex-wrap:wrap; justify-content:center}
+    .card{padding:12px}
+  }
+
+  /* ---- maze board ---- */
+  .boardwrap{display:flex; gap:14px; align-items:flex-start}
+  .board{display:grid; grid-template-columns:repeat(13,25px); grid-auto-rows:25px; gap:2px; flex:none}
+  .cell{border-radius:6px; background:var(--soft)}
+  .cell.w{background:var(--ink)}
+  .cell.g{background:var(--rust-soft); display:grid; place-items:center; font-size:15px; color:var(--rust)}
+  .player{background:var(--rust); border-radius:8px; transition:transform .12s ease; position:relative}
+  .player::after{content:''; position:absolute; inset:7px; border-radius:50%; background:#fff}
+  @media (prefers-reduced-motion:reduce){.player{transition:none}}
+
+  .playcol{display:flex; flex-direction:column; align-items:center; gap:12px}
+  .status{font-size:13px; font-weight:800; color:var(--ink); text-align:center; min-height:20px}
+  .status.win{color:var(--ok)}
+  .dpad{display:grid; grid-template-columns:repeat(3,40px); grid-auto-rows:40px; gap:6px}
+  .dpad button{font:inherit; font-size:17px; font-weight:800; cursor:pointer; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink); border-radius:10px}
+  .dpad button:hover{background:var(--soft)}
+  .dpad .blank{border:none; background:transparent; cursor:default}
+  .keyshint{font-size:11px; color:var(--muted); text-align:center}
+
+  /* ---- direct the AI ---- */
+  .chips{display:flex; flex-direction:column; gap:8px}
+  .chip{font:inherit; font-size:12.5px; font-weight:700; text-align:left; cursor:pointer;
+    border:1.5px solid var(--rust); background:var(--card); color:var(--rust); border-radius:10px; padding:9px 12px}
+  .chip:hover{background:var(--rust-soft)}
+  .chip:disabled{border-color:var(--line); color:var(--muted); background:var(--soft); cursor:default; text-decoration:line-through}
+  .agent{margin-top:12px; border-top:1px dashed var(--line); padding-top:12px}
+  .agstep{display:flex; gap:8px; font-size:12px; color:var(--muted); margin-bottom:6px; opacity:0}
+  .agstep b{color:var(--ink); flex:none; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
+    background:var(--soft); border-radius:6px; padding:2px 7px; height:fit-content}
+  .agstep.show{opacity:1}
+  @media (prefers-reduced-motion:reduce){.agstep{transition:none}}
+  .journey{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px}
+  .journey h3{font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
+  .jrow{font-size:11.5px; color:var(--ink); padding:4px 0; border-bottom:1px solid var(--soft)}
+  .jrow:last-child{border-bottom:none}
+  .jrow .n{display:inline-block; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%;
+    background:var(--rust); color:#fff; font-size:10px; font-weight:800; margin-right:6px}
+  .honest{margin-top:10px; font-size:11px; color:var(--muted)}
+  .honest b{color:var(--ink)}
+</style>
+</head>
+<body>
+<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+
+  <div class="device">
+    <div class="screen">
+      <div class="sbar">
+        <span class="time">9:41</span>
+        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
+          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
+          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
+          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
+          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="navbar">
+        <h1>Maze game</h1>
+        <span class="lvl" id="lvlname">Level 1 · the school maze</span>
+        <span class="spacer"></span>
+        <button class="reset" id="reset">Start over</button>
+      </div>
+
+      <div class="cols">
+        <!-- board -->
+        <div class="card">
+          <p class="panelsub">The same maze game schools build in P4 — but here your child directs, and the AI agent types.</p>
+          <div class="boardwrap">
+            <div class="board" id="board" aria-label="Maze board"></div>
+            <div class="playcol">
+              <div class="status" id="status">Reach the flag.</div>
+              <div class="dpad">
+                <button class="blank" disabled></button>
+                <button data-mv="0,-1" aria-label="Move up">▲</button>
+                <button class="blank" disabled></button>
+                <button data-mv="-1,0" aria-label="Move left">◀</button>
+                <button class="blank" disabled></button>
+                <button data-mv="1,0" aria-label="Move right">▶</button>
+                <button class="blank" disabled></button>
+                <button data-mv="0,1" aria-label="Move down">▼</button>
+                <button class="blank" disabled></button>
+              </div>
+              <div class="keyshint">or use the arrow keys</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- direct the AI -->
+        <div>
+          <div class="card">
+            <p class="panelsub" style="font-weight:800;color:var(--ink)">Direct the AI</p>
+            <p class="panelsub">Tell the agent what to change. Watch it plan, edit, run — then you test by playing.</p>
+            <div class="chips">
+              <button class="chip" data-chg="0">“Put a wall in the long top corridor.”</button>
+              <button class="chip" data-chg="1">“Make it twisty — add dead ends.”</button>
+              <button class="chip" data-chg="2">“Move the flag to the far corner.”</button>
+            </div>
+            <div class="agent" id="agent">
+              <div class="agstep"><b>Plan</b><span id="ag-plan"></span></div>
+              <div class="agstep"><b>Edit</b><span id="ag-edit"></span></div>
+              <div class="agstep"><b>Run</b><span id="ag-run"></span></div>
+              <div class="agstep"><b>Test</b><span id="ag-test"></span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="journey">
+              <h3>Build journey</h3>
+              <div id="journey"><div class="jrow">Started from the class maze — reached the flag ✓</div></div>
+            </div>
+            <div class="honest"><b>Rules, not AI, inside the maze.</b> The walls cannot learn or move — that is what makes it a rule-following app. The AI only builds what the child asks for.</div>
+          </div>
+        </div>
+      </div>
+      <div class="hbar"><i></i></div>
+    </div>
+  </div>
+  <p class="caption">Maze game · MVP mock-up — made in the build labs<br>
+  five fixed mazes · the AI agent is scripted (deterministic) · works offline</p>
+
+<script>
+'use strict';
+
+/* three hand-designed mazes: # wall · . floor · S start · G goal */
+const MAZES=[
+ {name:'Level 1 · the school maze',map:[
+  '#############',
+  '#S..........#',
+  '#.#######.#.#',
+  '#.#.....#.#.#',
+  '#.#.###.#.#.#',
+  '#.#.#...#.#.#',
+  '#.#.#.#####.#',
+  '#...#......G#',
+  '#############']},
+ {name:'Level 2 · wall in the corridor',map:[
+  '#############',
+  '#S#.....#...#',
+  '#.#.###.#.#.#',
+  '#.#.#...#.#.#',
+  '#.#.#.###.#.#',
+  '#...#.....#.#',
+  '#.###.#####.#',
+  '#....G......#',
+  '#############']},
+ {name:'Level 3 · twisty with dead ends',map:[
+  '#############',
+  '#S....#.....#',
+  '#.###.#.###.#',
+  '#.#.......#.#',
+  '#.#.#####.#.#',
+  '#.#.....#.#.#',
+  '#.#####.#.#.#',
+  '#.....#.#..G#',
+  '#############']},
+ {name:'wall in the long top corridor',map:[
+  '#############',
+  '#S.....##...#',
+  '#.#######.#.#',
+  '#.#.....#.#.#',
+  '#.#.###.#.#.#',
+  '#.#.#...#.#.#',
+  '#.#.#.#####.#',
+  '#...#......G#',
+  '#############']},
+ {name:'flag in the far corner',map:[
+  '#############',
+  '#S.........G#',
+  '#.#######.#.#',
+  '#.#.....#.#.#',
+  '#.#.###.#.#.#',
+  '#.#.#...#.#.#',
+  '#.#.#.#####.#',
+  '#...#.......#',
+  '#############']}
+];
+
+/* the dictated changes: what each agent loop says and does */
+const CHANGES=[
+ {say:'“Put a wall in the long top corridor.”',
+  plan:'A wall at the top corridor still leaves a way through.',
+  edit:'One line of the maze map changes — two cells become walls.',
+  run:'The new maze loads and your player returns to the start.',
+  test:'Now find the other way round. Play it!'},
+ {say:'“Make it twisty — add dead ends.”',
+  plan:'Three short dead ends, all on paths you cannot need.',
+  edit:'The map grows six wall cells and one new branch.',
+  run:'Level 3 loads. Same start, same rules.',
+  test:'Dead ends waste steps — remember where they are.'},
+ {say:'“Move the flag to the far corner.”',
+  plan:'The flag moves to the far corner, right across the top.',
+  edit:'One cell: the goal marker is placed on the new corner.',
+  run:'The maze reloads with the flag in its new spot.',
+  test:'If the route is impossible, that is a bug — say so!'}
+];
+
+/* which maze each instruction produces, whatever the click order */
+const TARGET={0:3,1:2,2:4};
+
+const boardEl=document.getElementById('board');
+const statusEl=document.getElementById('status');
+let lvl=0, px=1, py=1, steps=0, won=false, busy=false;
+
+function renderBoard(){
+  const m=MAZES[lvl].map;
+  boardEl.innerHTML=m.map((row,y)=>[...row].map((ch,x)=>{
+    if(ch==='S'){px=x;py=y;return '<div class="cell player"></div>';}
+    if(ch==='G')return '<div class="cell g">⚑</div>';
+    return `<div class="cell${ch==='#'?' w':''}"></div>`;
+  }).join('')).join('');
+  steps=0; won=false;
+  statusEl.textContent='Reach the flag.'; statusEl.classList.remove('win');
+  document.getElementById('lvlname').textContent=MAZES[lvl].name;
+}
+function placePlayer(){
+  const cells=boardEl.querySelectorAll('.cell');
+  cells[py*13+px].className='cell player';
+}
+function clearPlayer(){
+  const p=boardEl.querySelector('.player'); if(p)p.className='cell';
+}
+function move(dx,dy){
+  if(won||busy)return;
+  const nx=px+dx, ny=py+dy;
+  if(MAZES[lvl].map[ny][nx]==='#')return;
+  clearPlayer(); px=nx; py=ny; placePlayer(); steps++;
+  if(MAZES[lvl].map[ny][nx]==='G'){
+    won=true;
+    statusEl.textContent=`Reached the flag in ${steps} steps!`; statusEl.classList.add('win');
+  }
+}
+document.querySelectorAll('.dpad button[data-mv]').forEach(b=>
+  b.addEventListener('click',()=>move(...b.dataset.mv.split(',').map(Number))));
+document.addEventListener('keydown',e=>{
+  const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(mv){e.preventDefault();move(...mv);}
+});
+
+/* the agent loop: plan → edit → run → test, then the change lands */
+function runChange(i){
+  if(busy)return; busy=true;
+  const c=CHANGES[i];
+  const ids=['plan','edit','run','test'].map(k=>document.getElementById('ag-'+k));
+  ids.forEach(el=>{el.textContent='';el.parentElement.classList.remove('show');});
+  const texts=[c.plan,c.edit,c.run,c.test];
+  texts.forEach((t,k)=>setTimeout(()=>{
+    ids[k].textContent=t;
+    ids[k].parentElement.classList.add('show');
+  },k*700));
+  setTimeout(()=>{
+    lvl=TARGET[i];
+    renderBoard();
+    busy=false;
+  },texts.length*700+200);
+  const chip=document.querySelector(`.chip[data-chg="${i}"]`);
+  chip.disabled=true;
+  const j=document.createElement('div');
+  j.className='jrow';
+  j.innerHTML=`<span class="n">${document.querySelectorAll('#journey .jrow').length}</span>${c.say} → <b>built &amp; tested ✓</b>`;
+  document.getElementById('journey').appendChild(j);
+}
+document.querySelectorAll('.chip').forEach(b=>
+  b.addEventListener('click',()=>runChange(Number(b.dataset.chg))));
+
+/* start over: back to level 1, fresh journey */
+document.getElementById('reset').addEventListener('click',()=>{
+  lvl=0; renderBoard();
+  document.querySelectorAll('.chip').forEach(b=>b.disabled=false);
+  document.querySelectorAll('.agstep').forEach(el=>{el.classList.remove('show');el.querySelector('span').textContent='';});
+  document.getElementById('journey').innerHTML='<div class="jrow">Started from the class maze — reached the flag ✓</div>';
+});
+
+renderBoard();
+</script>
+</body>
+</html>
