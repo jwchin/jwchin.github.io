@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Camera-based vital sign monitoring · Nick CHIN</title>
+    <meta
+      name="description"
+      content="Your face broadcasts your heartbeat. An illustrated primer on remote photoplethysmography (rPPG), by Nick CHIN."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbfaf7;
+        --ink: #1d2327;
+        --muted: #5d6a72;
+        --line: #ddd8d0;
+        --teal: #0f7f8b;
+        --amber: #d9861f;
+        --blood: #c8484f;
+        --card: #ffffff;
+        --wash: #f1f4f4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1b1e22;
+          --ink: #e8e6e1;
+          --muted: #a9b0b6;
+          --line: #343a40;
+          --teal: #4cc2cf;
+          --amber: #eda647;
+          --blood: #e07077;
+          --card: #22262b;
+          --wash: #20272b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.7;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 18px;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 0 22px 72px;
+      }
+      .back {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 2;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+        text-decoration: none;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+      .back:hover {
+        border-color: var(--teal);
+      }
+      /* hero */
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+        padding: 76px 0 36px;
+      }
+      .kicker {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--teal);
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(2.1rem, 5.2vw, 3rem);
+        line-height: 1.06;
+        letter-spacing: -0.025em;
+        font-weight: 750;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--teal);
+      }
+      .lede {
+        margin: 0;
+        font-size: 1.12rem;
+        color: var(--muted);
+      }
+      .hero img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 18px;
+        box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55);
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+      @media (max-width: 720px) {
+        .hero {
+          padding-top: 68px;
+        }
+      }
+      /* body */
+      section {
+        padding-top: 28px;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin: 36px 0 14px;
+        font-size: 1.6rem;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+      }
+      h2 span {
+        color: var(--teal);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      strong {
+        font-weight: 650;
+      }
+      a {
+        color: var(--teal);
+      }
+      figure {
+        margin: 28px 0;
+        padding: 20px 20px 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow-x: auto;
+      }
+      figure svg {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+        height: auto;
+      }
+      figcaption {
+        margin-top: 12px;
+        font-size: 14.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .lab {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        fill: var(--ink);
+      }
+      .sub {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        fill: var(--muted);
+      }
+      .num {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        fill: #ffffff;
+      }
+      .big {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 30px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        fill: var(--ink);
+      }
+      .control {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin: 14px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .control input {
+        accent-color: var(--teal);
+        flex: 1 1 180px;
+        min-width: 0;
+      }
+      .control output {
+        font-variant-numeric: tabular-nums;
+        color: var(--teal);
+        min-width: 7ch;
+        font-weight: 700;
+      }
+      /* steps list under the pipeline figure */
+      .steps {
+        display: grid;
+        gap: 12px;
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+      .steps li {
+        counter-increment: step;
+        position: relative;
+        padding-left: 44px;
+        margin: 0;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--teal);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+      .readings {
+        display: grid;
+        margin: 22px 0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--card);
+      }
+      .readings > div {
+        display: grid;
+        grid-template-columns: 220px 180px minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+        padding: 14px 18px;
+      }
+      .readings > div + div {
+        border-top: 1px solid var(--line);
+      }
+      .readings h3 {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.3;
+      }
+      .readings p {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .pill {
+        justify-self: start;
+        width: 150px;
+        text-align: center;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 4px 0;
+        border-radius: 999px;
+      }
+      .ok {
+        color: var(--teal);
+        background: color-mix(in srgb, var(--teal) 14%, transparent);
+      }
+      .warn {
+        color: var(--amber);
+        background: color-mix(in srgb, var(--amber) 16%, transparent);
+      }
+      @media (max-width: 680px) {
+        .readings > div {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+      }
+      .breaks {
+        display: grid;
+        gap: 12px;
+        margin: 20px 0;
+        padding: 0;
+        list-style: none;
+      }
+      .breaks li {
+        display: grid;
+        grid-template-columns: 118px minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+        margin: 0;
+        padding: 14px 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .breaks b {
+        color: var(--ink);
+      }
+      .breaks span {
+        font-size: 15.5px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      @media (max-width: 560px) {
+        .breaks li {
+          grid-template-columns: 1fr;
+          gap: 2px;
+        }
+      }
+      /* verdict */
+      .verdict {
+        margin: 40px 0 0;
+        padding: 28px 28px 26px;
+        border-radius: 18px;
+        color: #eefcfd;
+        background: radial-gradient(120% 140% at 0% 0%, #148693 0%, #0d5964 55%, #0a3a44 100%);
+      }
+      .verdict p {
+        margin: 0;
+      }
+      .verdict .kicker {
+        color: #8fe3ea;
+        margin-bottom: 10px;
+      }
+      .verdict .headline {
+        font-size: clamp(1.35rem, 3.4vw, 1.8rem);
+        font-weight: 750;
+        line-height: 1.22;
+        letter-spacing: -0.02em;
+      }
+      .verdict .body {
+        margin-top: 14px;
+        font-size: 1.02rem;
+        line-height: 1.6;
+        color: #cfeef1;
+      }
+      .verdict a {
+        color: #fff;
+        font-weight: 650;
+        text-decoration-color: #8fe3ea;
+      }
+      .after {
+        margin-top: 22px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 48px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+        color: var(--muted);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hero img {
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="back" href="/projects/">‹ Projects</a>
+    <main>
+      <header class="hero">
+        <div>
+          <p class="kicker">Illustrated primer</p>
+          <h1>Your face broadcasts your <em>heartbeat</em>.</h1>
+          <p class="lede">
+            A pulse from pixels: no wires, no contact, nothing to wear. How remote photoplethysmography reads a pulse from plain video, in one page.
+          </p>
+        </div>
+        <img
+          src="hero.webp"
+          width="1800"
+          height="1013"
+          alt="Illustration of a camera lens facing a profile, with a glowing waveform travelling from the cheek to the lens"
+        />
+      </header>
+
+      <section>
+        <h2><span>01</span>A signal you cannot see</h2>
+        <p>In my research I measure vital signs with nothing but a camera. No finger clip, no wristband, nothing attached to the patient.</p>
+        <p>
+          The signal is already there. Every heartbeat pushes a little more blood into the capillaries under the skin. Blood absorbs more light than
+          the tissue around it, so with each beat the face reflects very slightly less light: a change of well under one percent, invisible to the eye
+          and easy for a camera to miss. My work is about finding it anyway.
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 660 348" role="img" aria-labelledby="f1t">
+            <title id="f1t">
+              Light enters the skin and scatters. Part of it reaches the camera. Each heartbeat adds blood to the skin and the reflected light dips.
+            </title>
+            <defs>
+              <clipPath id="traceClip"><rect x="398" y="66" width="260" height="146" /></clipPath>
+              <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--teal)" stop-opacity="0.32" />
+                <stop offset="1" stop-color="var(--teal)" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="lamp">
+                <stop offset="0" stop-color="#fff6d2" />
+                <stop offset="0.45" stop-color="#f3b24a" />
+                <stop offset="1" stop-color="#c4701a" />
+              </radialGradient>
+              <radialGradient id="lampGlow">
+                <stop offset="0" stop-color="var(--amber)" stop-opacity="0.4" />
+                <stop offset="1" stop-color="var(--amber)" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="coneIn" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="var(--amber)" stop-opacity="0.6" />
+                <stop offset="1" stop-color="var(--amber)" stop-opacity="0.08" />
+              </linearGradient>
+              <linearGradient id="coneOut" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="var(--teal)" stop-opacity="0.7" />
+                <stop offset="1" stop-color="var(--teal)" stop-opacity="0.06" />
+              </linearGradient>
+              <linearGradient id="skinTop" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f8d8bd" />
+                <stop offset="1" stop-color="#e7b291" />
+              </linearGradient>
+              <linearGradient id="epi" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#cd8f6d" />
+                <stop offset="1" stop-color="#b87050" />
+              </linearGradient>
+
+              <linearGradient id="subc" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f9e6d6" />
+                <stop offset="1" stop-color="#eccdb4" />
+              </linearGradient>
+              <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8f2d34" />
+                <stop offset="0.45" stop-color="#e5616a" />
+                <stop offset="0.58" stop-color="#f39399" />
+                <stop offset="1" stop-color="#7d252b" />
+              </linearGradient>
+              <linearGradient id="derm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f1c6a6" />
+                <stop offset="1" stop-color="#dfa583" />
+              </linearGradient>
+              <radialGradient id="metal" cx="0.35" cy="0.3">
+                <stop offset="0" stop-color="#eef1f3" />
+                <stop offset="0.5" stop-color="#8d969e" />
+                <stop offset="1" stop-color="#40474d" />
+              </radialGradient>
+              <radialGradient id="glass" cx="0.35" cy="0.35">
+                <stop offset="0" stop-color="#a9ecf2" />
+                <stop offset="0.55" stop-color="#13525e" />
+                <stop offset="1" stop-color="#04161b" />
+              </radialGradient>
+              <linearGradient id="camF" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#454d55" />
+                <stop offset="1" stop-color="#15181b" />
+              </linearGradient>
+            </defs>
+            <polygon points="220,235 350,195 350,208 220,248" fill="#9c5f44" />
+            <polygon points="220,248 350,208 350,247 220,287" fill="#c99777" />
+            <polygon points="220,287 350,247 350,267 220,307" fill="#d9b399" />
+            <polygon points="120,190 220,235 220,248 120,203" fill="url(#epi)" />
+            <polygon points="120,203 220,248 220,287 120,242" fill="url(#derm)" />
+            <polygon points="120,242 220,287 220,307 120,262" fill="url(#subc)" />
+            <path
+              d="M238 192 L170 246 M238 192 L206 272 M238 192 L262 250 M238 192 L310 232"
+              stroke="var(--teal)"
+              stroke-width="2"
+              stroke-linecap="round"
+              opacity="0.22"
+            />
+            <g stroke-linecap="round" fill="none">
+              <path
+                d="M120 227 L125 230.2 L130 233.3 L135 235.9 L140 238.1 L145 239.8 L150 241.2 L155 242.4 L160 243.7 L165 245.3 L170 247.3 L175 249.8 L180 252.7 L185 255.9 L190 259.2 L195 262.3 L200 265.1 L205 267.4 L210 269.3 L215 270.7 L220 272 L350 231"
+                stroke="#6d1d23"
+                stroke-width="10"
+                opacity="0.35"
+              />
+              <path
+                id="cap"
+                d="M120 224.0 L125 227.2 L130 230.3 L135 232.9 L140 235.1 L145 236.8 L150 238.2 L155 239.4 L160 240.7 L165 242.3 L170 244.3 L175 246.8 L180 249.7 L185 252.9 L190 256.2 L195 259.3 L200 262.1 L205 264.4 L210 266.3 L215 267.7 L220 269.0 L350 229"
+                stroke="url(#tube)"
+                stroke-width="8"
+              />
+              <path d="M220 267 L350 227" stroke="url(#tube)" stroke-width="6" />
+              <path
+                d="M119.2 221.4 L124.2 224.6 L129.2 227.7 L134.2 230.3 L139.2 232.5 L144.2 234.2 L149.2 235.6 L154.2 236.8 L159.2 238.1 L164.2 239.7 L169.2 241.7 L174.2 244.2 L179.2 247.1 L184.2 250.3 L189.2 253.6 L194.2 256.7 L199.2 259.5 L204.2 261.8 L209.2 263.7 L214.2 265.1 L219.2 266.4"
+                stroke="#fff"
+                stroke-width="2"
+                opacity="0.45"
+              />
+            </g>
+            <polygon points="120,190 250,150 350,195 220,235" fill="url(#skinTop)" stroke="#000" stroke-opacity="0.14" />
+            <ellipse cx="238" cy="192" rx="26" ry="12" transform="rotate(24 238 192)" fill="#fff" opacity="0.45" />
+            <!-- light to the camera -->
+            <polygon points="238,192 306,66 344,62" fill="url(#coneOut)" />
+            <path d="M238 192 L322 86" stroke="var(--teal)" stroke-width="1.5" opacity="0.7" stroke-dasharray="2 5" stroke-linecap="round" />
+            <!-- camera -->
+            <g transform="rotate(-38 322 86)">
+              <polygon points="351,64 360,55 360,102 351,112" fill="#0d0f11" />
+              <polygon points="301,64 310,55 360,55 351,64" fill="#5b636b" />
+              <rect x="293" y="64" width="58" height="48" rx="9" fill="url(#camF)" />
+              <circle cx="322" cy="90" r="24" fill="#23282c" />
+              <circle cx="322" cy="87" r="22" fill="url(#metal)" />
+              <circle cx="322" cy="87" r="16.5" fill="#0c0f11" />
+              <circle cx="322" cy="87" r="12.5" fill="url(#glass)" />
+              <ellipse cx="317.5" cy="82" rx="4" ry="2.4" fill="#fff" opacity="0.75" transform="rotate(-30 317.5 82)" />
+            </g>
+            <!-- incoming light -->
+            <polygon points="62,36 80,58 262,198 214,187" fill="url(#coneIn)" />
+            <circle cx="72" cy="50" r="40" fill="url(#lampGlow)" />
+            <circle cx="72" cy="50" r="15" fill="url(#lamp)" />
+            <ellipse cx="67" cy="44" rx="5" ry="3" fill="#fff" opacity="0.75" />
+            <text class="lab" x="100" y="32">Light</text>
+            <text class="lab" x="326" y="28" text-anchor="middle">Camera</text>
+            <text class="lab" x="118" y="332">Skin</text>
+            <text class="sub" x="164" y="332">the pulse changes how much light the skin reflects</text>
+
+            <!-- trace -->
+            <text class="lab" x="400" y="58">Reflected light at the camera</text>
+            <line x1="400" y1="214" x2="656" y2="214" stroke="var(--line)" />
+            <g clip-path="url(#traceClip)">
+              <path id="waveFill" fill="url(#fill)" />
+              <path id="wave" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" />
+            </g>
+            <text class="sub" x="400" y="236">4 seconds ago</text>
+            <text class="sub" x="656" y="236" text-anchor="end">now</text>
+            <text class="sub" x="400" y="268">Each peak is one beat</text>
+          </svg>
+          <div class="control">
+            <label for="hr">Try a heart rate</label>
+            <input id="hr" type="range" min="50" max="120" value="64" step="1" />
+            <output id="hrOut" for="hr">64 bpm</output>
+          </div>
+          <figcaption>Figure 1. Where the signal comes from. The trace and the pulse in the capillary are simulated.</figcaption>
+        </figure>
+
+        <p>
+          Which colour of light matters. Green light, at roughly 530 nm, is absorbed strongly by haemoglobin and gives the clearest pulse, but only in
+          a well lit room. Red and near infrared light reach deeper into the skin and still work when the light is dim, with a weaker signal. A camera
+          records all three, so an algorithm picks the channel, or the mix of channels, that carries the strongest beat.
+        </p>
+      </section>
+
+      <section>
+        <h2><span>02</span>From colour to a number</h2>
+        <p>The change is tiny, so no single pixel is trustworthy. The method works by averaging, filtering, and counting.</p>
+
+        <figure>
+          <svg viewBox="0 0 660 176" role="img" aria-labelledby="f2t">
+            <title id="f2t">
+              The processing pipeline in five steps: find the skin, average the colour, filter noise, read the rhythm, report the rate
+            </title>
+            <defs>
+              <radialGradient id="badge" cx="0.35" cy="0.3">
+                <stop offset="0" stop-color="#8fe0e7" />
+                <stop offset="0.55" stop-color="var(--teal)" />
+                <stop offset="1" stop-color="#0a5a63" />
+              </radialGradient>
+              <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--card)" />
+                <stop offset="1" stop-color="var(--wash)" />
+              </linearGradient>
+              <linearGradient id="glassT" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#0f7f8b" />
+                <stop offset="0.5" stop-color="#8fe0e7" />
+                <stop offset="1" stop-color="#0f7f8b" />
+              </linearGradient>
+              <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#12363d" />
+                <stop offset="1" stop-color="#05171b" />
+              </linearGradient>
+              <filter id="soft" x="-30%" y="-30%" width="160%" height="170%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.22" />
+              </filter>
+            </defs>
+            <rect x="4" y="22" width="118" height="146" rx="16" fill="#000" opacity="0.16" />
+            <rect x="134" y="22" width="118" height="146" rx="16" fill="#000" opacity="0.16" />
+            <rect x="264" y="22" width="118" height="146" rx="16" fill="#000" opacity="0.16" />
+            <rect x="394" y="22" width="118" height="146" rx="16" fill="#000" opacity="0.16" />
+            <rect x="524" y="22" width="118" height="146" rx="16" fill="#000" opacity="0.16" />
+            <rect x="4" y="12" width="118" height="148" rx="16" fill="url(#tile)" stroke="var(--line)" />
+            <path d="M26 14.5 L100 14.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+            <rect x="134" y="12" width="118" height="148" rx="16" fill="url(#tile)" stroke="var(--line)" />
+            <path d="M156 14.5 L230 14.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+            <rect x="264" y="12" width="118" height="148" rx="16" fill="url(#tile)" stroke="var(--line)" />
+            <path d="M286 14.5 L360 14.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+            <rect x="394" y="12" width="118" height="148" rx="16" fill="url(#tile)" stroke="var(--line)" />
+            <path d="M416 14.5 L490 14.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+            <rect x="524" y="12" width="118" height="148" rx="16" fill="url(#tile)" stroke="var(--line)" />
+            <path d="M546 14.5 L620 14.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+            <circle cx="28" cy="34" r="13" fill="url(#badge)" />
+            <ellipse cx="23.5" cy="29" rx="3.4" ry="2" fill="#fff" opacity="0.7" />
+            <text class="num" x="28" y="39" text-anchor="middle">1</text>
+            <circle cx="158" cy="34" r="13" fill="url(#badge)" />
+            <ellipse cx="153.5" cy="29" rx="3.4" ry="2" fill="#fff" opacity="0.7" />
+            <text class="num" x="158" y="39" text-anchor="middle">2</text>
+            <circle cx="288" cy="34" r="13" fill="url(#badge)" />
+            <ellipse cx="283.5" cy="29" rx="3.4" ry="2" fill="#fff" opacity="0.7" />
+            <text class="num" x="288" y="39" text-anchor="middle">3</text>
+            <circle cx="418" cy="34" r="13" fill="url(#badge)" />
+            <ellipse cx="413.5" cy="29" rx="3.4" ry="2" fill="#fff" opacity="0.7" />
+            <text class="num" x="418" y="39" text-anchor="middle">4</text>
+            <circle cx="548" cy="34" r="13" fill="url(#badge)" />
+            <ellipse cx="543.5" cy="29" rx="3.4" ry="2" fill="#fff" opacity="0.7" />
+            <text class="num" x="548" y="39" text-anchor="middle">5</text>
+            <g filter="url(#soft)">
+              <path d="M46 84 C44 54 86 54 84 84 C84 70 78 66 65 66 C52 66 46 70 46 84 Z" fill="#2b2320" />
+              <ellipse cx="65" cy="84" rx="19" ry="24" fill="#eeb995" />
+              <path d="M46 84 C44 52 86 52 84 84 C80 72 76 68 65 68 C54 68 50 72 46 84 Z" fill="#2b2320" />
+              <path d="M47 80 C47 58 83 58 83 80 C76 68 54 68 47 80 Z" fill="#4a3b33" />
+              <ellipse cx="57" cy="87" rx="2.1" ry="2.6" fill="#2f211b" />
+              <ellipse cx="73" cy="87" rx="2.1" ry="2.6" fill="#2f211b" />
+              <path d="M63 96 Q65 98 67 96" fill="none" stroke="#9c5f44" stroke-width="1.4" stroke-linecap="round" />
+              <g fill="var(--teal)" opacity="0.6" stroke="var(--teal)" stroke-width="1.2">
+                <rect x="55" y="77" width="20" height="7" rx="3.5" />
+                <rect x="46" y="91" width="10" height="7" rx="3.5" />
+                <rect x="74" y="91" width="10" height="7" rx="3.5" />
+              </g>
+            </g>
+            <polygon points="144,90 147.8,87.2 157.8,87.2 154,90" fill="#f9dcc4" />
+            <polygon points="154,90 157.8,87.2 157.8,97.2 154,100" fill="#c98f6d" />
+            <polygon points="144,90 154,90 154,100 144,100" fill="#e9b795" />
+            <polygon points="161,90 164.8,87.2 174.8,87.2 171,90" fill="#f1cbb0" />
+            <polygon points="171,90 174.8,87.2 174.8,97.2 171,100" fill="#b97858" />
+            <polygon points="161,90 171,90 171,100 161,100" fill="#dfa583" />
+            <polygon points="178,90 181.8,87.2 191.8,87.2 188,90" fill="#e7b897" />
+            <polygon points="188,90 191.8,87.2 191.8,97.2 188,100" fill="#a86647" />
+            <polygon points="178,90 188,90 188,100 178,100" fill="#d0906c" />
+            <polygon points="144,77 147.8,74.2 157.8,74.2 154,77" fill="#f1cbb0" />
+            <polygon points="154,77 157.8,74.2 157.8,84.2 154,87" fill="#b97858" />
+            <polygon points="144,77 154,77 154,87 144,87" fill="#dfa583" />
+            <polygon points="161,77 164.8,74.2 174.8,74.2 171,77" fill="#e7b897" />
+            <polygon points="171,77 174.8,74.2 174.8,84.2 171,87" fill="#a86647" />
+            <polygon points="161,77 171,77 171,87 161,87" fill="#d0906c" />
+            <polygon points="178,77 181.8,74.2 191.8,74.2 188,77" fill="#f9dcc4" />
+            <polygon points="188,77 191.8,74.2 191.8,84.2 188,87" fill="#c98f6d" />
+            <polygon points="178,77 188,77 188,87 178,87" fill="#e9b795" />
+            <polygon points="144,64 147.8,61.1 157.8,61.1 154,64" fill="#e7b897" />
+            <polygon points="154,64 157.8,61.1 157.8,71.2 154,74" fill="#a86647" />
+            <polygon points="144,64 154,64 154,74 144,74" fill="#d0906c" />
+            <polygon points="161,64 164.8,61.1 174.8,61.1 171,64" fill="#f9dcc4" />
+            <polygon points="171,64 174.8,61.1 174.8,71.2 171,74" fill="#c98f6d" />
+            <polygon points="161,64 171,64 171,74 161,74" fill="#e9b795" />
+            <polygon points="178,64 181.8,61.1 191.8,61.1 188,64" fill="#f1cbb0" />
+            <polygon points="188,64 191.8,61.1 191.8,71.2 188,74" fill="#b97858" />
+            <polygon points="178,64 188,64 188,74 178,74" fill="#dfa583" />
+            <polygon points="201,85 208,85 204,91 208,97 201,97 197,91" fill="var(--teal)" />
+            <polygon points="214,80 220.8,74.9 238.8,74.9 232,80" fill="#8fe0e7" />
+            <polygon points="232,80 238.8,74.9 238.8,92.9 232,98" fill="#0b6570" />
+            <polygon points="214,80 232,80 232,98 214,98" fill="var(--teal)" />
+            <!-- 3: noisy pulse in, filter bar, clean pulse out; the noise leaves sideways -->
+            <path
+              d="M276.0 71.3 L276.5 71.5 L277.0 70.2 L277.5 72.2 L278.0 70.8 L278.5 68.1 L279.0 66.2 L279.5 65.1 L280.0 65.9 L280.5 63.3 L281.0 63.5 L281.5 63.7 L282.0 63.0 L282.5 61.0 L283.0 57.4 L283.5 58.2 L284.0 57.2 L284.5 56.8 L285.0 56.7 L285.5 57.8 L286.0 59.8 L286.5 57.4 L287.0 57.1 L287.5 57.0 L288.0 58.5 L288.5 59.1 L289.0 59.2 L289.5 63.1 L290.0 64.3 L290.5 65.2 L291.0 63.9 L291.5 64.6 L292.0 66.5 L292.5 65.7 L293.0 67.2 L293.5 68.4 L294.0 71.2 L294.5 70.8 L295.0 68.9 L295.5 69.6 L296.0 68.9 L296.5 69.2 L297.0 67.6 L297.5 69.3 L298.0 71.2 L298.5 70.1 L299.0 69.3 L299.5 67.3 L300.0 68.4 L300.5 66.8 L301.0 65.6 L301.5 67.1 L302.0 68.2 L302.5 69.6 L303.0 67.1 L303.5 67.3 L304.0 67.5 L304.5 66.6 L305.0 66.4 L305.5 66.3 L306.0 70.0 L306.5 70.1 L307.0 69.8 L307.5 69.7 L308.0 69.8 L308.5 70.5 L309.0 68.2 L309.5 70.0 L310.0 71.9 L310.5 73.3 L311.0 73.2 L311.5 72.1 L312.0 73.9 L312.5 72.3 L313.0 71.6 L313.5 71.3 L314.0 73.2 L314.5 75.4 L315.0 73.8 L315.5 74.6 L316.0 74.2 L316.5 74.3 L317.0 72.5 L317.5 71.4 L318.0 74.1 L318.5 74.5 L319.0 75.2 L319.5 74.1 L320.0 75.0 L320.5 75.1 L321.0 72.3 L321.5 72.4 L322.0 72.7 L322.5 75.2 L323.0 74.6 L323.5 74.2 L324.0 73.4 L324.5 71.9 L325.0 70.5 L325.5 67.4 L326.0 68.3 L326.5 69.0 L327.0 67.7 L327.5 67.4 L328.0 66.1 L328.5 66.4 L329.0 62.8 L329.5 60.3 L330.0 60.1 L330.5 59.9 L331.0 60.3 L331.5 58.1 L332.0 59.4 L332.5 59.1 L333.0 57.2 L333.5 55.7 L334.0 54.9 L334.5 57.7 L335.0 57.3 L335.5 58.4 L336.0 59.9 L336.5 61.4 L337.0 62.0 L337.5 59.7 L338.0 61.5 L338.5 62.9 L339.0 64.6 L339.5 65.4 L340.0 66.6 L340.5 69.8 L341.0 68.6 L341.5 68.0 L342.0 67.2 L342.5 68.6 L343.0 69.6 L343.5 68.5 L344.0 70.6 L344.5 71.1 L345.0 71.5 L345.5 68.9 L346.0 67.4 L346.5 68.7 L347.0 67.6 L347.5 68.0 L348.0 67.6 L348.5 69.7 L349.0 69.7 L349.5 66.9 L350.0 66.6 L350.5 65.9 L351.0 67.2 L351.5 65.9 L352.0 66.8 L352.5 69.3 L353.0 69.3 L353.5 69.1 L354.0 66.9 L354.5 68.4 L355.0 68.6 L355.5 68.0 L356.0 69.4 L356.5 70.8 L357.0 73.4 L357.5 71.5 L358.0 71.0 L358.5 71.4 L359.0 71.3 L359.5 71.6 L360.0 70.7 L360.5 74.0 L361.0 74.9 L361.5 74.4 L362.0 73.4 L362.5 72.7 L363.0 74.0 L363.5 71.8 L364.0 72.4 L364.5 73.8 L365.0 75.6 L365.5 75.7 L366.0 73.4 L366.5 74.5 L367.0 73.5 L367.5 73.0 L368.0 72.1 L368.5 73.2 L369.0 76.1 L369.5 74.9 L370.0 74.8 L370.5 73.8 L371.0 74.3 L371.5 73.3 L372.0 69.3"
+              fill="none"
+              stroke="var(--muted)"
+              stroke-width="1.4"
+              stroke-linejoin="round"
+            />
+            <path d="M318 77 L326 77 L322 83 Z" fill="var(--teal)" opacity="0.8" />
+            <rect x="278" y="86" width="76" height="9" rx="4.5" fill="url(#glassT)" stroke="var(--teal)" stroke-width="0.7" />
+            <circle cx="286" cy="89.4" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="296" cy="90.6" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="306" cy="89.4" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="316" cy="90.6" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="326" cy="89.4" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="336" cy="90.6" r="1.5" fill="#fff" opacity="0.75" />
+            <circle cx="346" cy="89.4" r="1.5" fill="#fff" opacity="0.75" />
+            <g fill="var(--muted)" opacity="0.9">
+              <circle cx="360" cy="88" r="1.6" />
+              <circle cx="366" cy="92" r="1.6" />
+              <circle cx="360" cy="95" r="1.6" />
+            </g>
+            <text
+              x="372"
+              y="94.5"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+              font-size="9.5"
+              font-weight="700"
+              fill="var(--muted)"
+            >
+              noise
+            </text>
+            <path d="M318 98 L326 98 L322 104 Z" fill="var(--teal)" opacity="0.8" />
+            <path
+              d="M276.0 121.9 L276.5 121.4 L277.0 120.9 L277.5 120.3 L278.0 119.5 L278.5 118.8 L279.0 117.9 L279.5 117.0 L280.0 116.0 L280.5 115.0 L281.0 114.0 L281.5 113.0 L282.0 112.0 L282.5 111.1 L283.0 110.2 L283.5 109.5 L284.0 108.9 L284.5 108.4 L285.0 108.1 L285.5 108.0 L286.0 108.0 L286.5 108.2 L287.0 108.6 L287.5 109.2 L288.0 109.8 L288.5 110.6 L289.0 111.5 L289.5 112.4 L290.0 113.3 L290.5 114.3 L291.0 115.2 L291.5 116.1 L292.0 116.9 L292.5 117.6 L293.0 118.3 L293.5 118.8 L294.0 119.2 L294.5 119.6 L295.0 119.8 L295.5 119.9 L296.0 120.0 L296.5 119.9 L297.0 119.8 L297.5 119.6 L298.0 119.4 L298.5 119.2 L299.0 118.9 L299.5 118.6 L300.0 118.4 L300.5 118.1 L301.0 117.9 L301.5 117.8 L302.0 117.7 L302.5 117.6 L303.0 117.6 L303.5 117.6 L304.0 117.7 L304.5 117.9 L305.0 118.1 L305.5 118.4 L306.0 118.7 L306.5 119.0 L307.0 119.4 L307.5 119.8 L308.0 120.1 L308.5 120.5 L309.0 120.9 L309.5 121.3 L310.0 121.6 L310.5 121.9 L311.0 122.2 L311.5 122.5 L312.0 122.7 L312.5 122.9 L313.0 123.1 L313.5 123.3 L314.0 123.4 L314.5 123.5 L315.0 123.6 L315.5 123.7 L316.0 123.8 L316.5 123.8 L317.0 123.9 L317.5 123.9 L318.0 123.9 L318.5 123.9 L319.0 124.0 L319.5 124.0 L320.0 124.0 L320.5 124.0 L321.0 124.0 L321.5 124.0 L322.0 124.0 L322.5 124.0 L323.0 124.0 L323.5 124.0 L324.0 121.9 L324.5 121.4 L325.0 120.9 L325.5 120.3 L326.0 119.5 L326.5 118.8 L327.0 117.9 L327.5 117.0 L328.0 116.0 L328.5 115.0 L329.0 114.0 L329.5 113.0 L330.0 112.0 L330.5 111.1 L331.0 110.2 L331.5 109.5 L332.0 108.9 L332.5 108.4 L333.0 108.1 L333.5 108.0 L334.0 108.0 L334.5 108.2 L335.0 108.6 L335.5 109.2 L336.0 109.8 L336.5 110.6 L337.0 111.5 L337.5 112.4 L338.0 113.3 L338.5 114.3 L339.0 115.2 L339.5 116.1 L340.0 116.9 L340.5 117.6 L341.0 118.3 L341.5 118.8 L342.0 119.2 L342.5 119.6 L343.0 119.8 L343.5 119.9 L344.0 120.0 L344.5 119.9 L345.0 119.8 L345.5 119.6 L346.0 119.4 L346.5 119.2 L347.0 118.9 L347.5 118.6 L348.0 118.4 L348.5 118.1 L349.0 117.9 L349.5 117.8 L350.0 117.7 L350.5 117.6 L351.0 117.6 L351.5 117.6 L352.0 117.7 L352.5 117.9 L353.0 118.1 L353.5 118.4 L354.0 118.7 L354.5 119.0 L355.0 119.4 L355.5 119.8 L356.0 120.1 L356.5 120.5 L357.0 120.9 L357.5 121.3 L358.0 121.6 L358.5 121.9 L359.0 122.2 L359.5 122.5 L360.0 122.7 L360.5 122.9 L361.0 123.1 L361.5 123.3 L362.0 123.4 L362.5 123.5 L363.0 123.6 L363.5 123.7 L364.0 123.8 L364.5 123.8 L365.0 123.9 L365.5 123.9 L366.0 123.9 L366.5 123.9 L367.0 124.0 L367.5 124.0 L368.0 124.0 L368.5 124.0 L369.0 124.0 L369.5 124.0 L370.0 124.0 L370.5 124.0 L371.0 124.0 L371.5 124.0 L372.0 121.9"
+              fill="none"
+              stroke="var(--teal)"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <text class="lab" x="63" y="146" text-anchor="middle">Find the skin</text>
+            <text class="lab" x="193" y="146" text-anchor="middle">Average colour</text>
+            <ellipse cx="450" cy="100.5" rx="42" ry="4.5" fill="#000" opacity="0.12" />
+            <polygon points="414,88 418.18,84.86 429.18,84.86 425,88" fill="#8fe0e7" opacity="0.45" />
+            <polygon points="425,88 429.18,84.86 429.18,94.86 425,98" fill="#0b6570" opacity="0.45" />
+            <polygon points="414,88 425,88 425,98 414,98" fill="var(--teal)" opacity="0.45" />
+            <polygon points="428,78 432.18,74.86 443.18,74.86 439,78" fill="#8fe0e7" opacity="0.7" />
+            <polygon points="439,78 443.18,74.86 443.18,94.86 439,98" fill="#0b6570" opacity="0.7" />
+            <polygon points="428,78 439,78 439,98 428,98" fill="var(--teal)" opacity="0.7" />
+            <polygon points="442,42 446.18,38.87 457.18,38.87 453,42" fill="#8fe0e7" opacity="1" />
+            <polygon points="453,42 457.18,38.87 457.18,94.86 453,98" fill="#0b6570" opacity="1" />
+            <polygon points="442,42 453,42 453,98 442,98" fill="var(--teal)" opacity="1" />
+            <polygon points="456,81 460.18,77.86 471.18,77.86 467,81" fill="#8fe0e7" opacity="0.6" />
+            <polygon points="467,81 471.18,77.86 471.18,94.86 467,98" fill="#0b6570" opacity="0.6" />
+            <polygon points="456,81 467,81 467,98 456,98" fill="var(--teal)" opacity="0.6" />
+            <polygon points="470,89 474.18,85.86 485.18,85.86 481,89" fill="#8fe0e7" opacity="0.4" />
+            <polygon points="481,89 485.18,85.86 485.18,94.86 481,98" fill="#0b6570" opacity="0.4" />
+            <polygon points="470,89 481,89 481,98 470,98" fill="var(--teal)" opacity="0.4" />
+            <rect x="540" y="52" width="90" height="52" rx="9" fill="url(#screen)" stroke="var(--teal)" stroke-opacity="0.6" filter="url(#soft)" />
+            <path d="M542 61 Q585 46 628 61 L628 58 Q585 44 542 58 Z" fill="#fff" opacity="0.14" />
+            <text
+              x="585"
+              y="88"
+              text-anchor="middle"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+              font-size="28"
+              font-weight="750"
+              fill="#eaffff"
+            >
+              64
+            </text>
+            <text
+              x="585"
+              y="99"
+              text-anchor="middle"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+              font-size="10.5"
+              font-weight="700"
+              letter-spacing="0.08em"
+              fill="#8fe0e7"
+            >
+              BPM
+            </text>
+            <text class="lab" x="323" y="146" text-anchor="middle">Filter noise</text>
+            <text class="lab" x="453" y="146" text-anchor="middle">Read rhythm</text>
+            <text class="lab" x="583" y="146" text-anchor="middle">Report the rate</text>
+            <polygon points="123.5,77.5 129,77.5 129,75 133,81 129,87 129,84.5 123.5,84.5" fill="var(--teal)" />
+            <polygon points="253.5,77.5 259,77.5 259,75 263,81 259,87 259,84.5 253.5,84.5" fill="var(--teal)" />
+            <polygon points="383.5,77.5 389,77.5 389,75 393,81 389,87 389,84.5 383.5,84.5" fill="var(--teal)" />
+            <polygon points="513.5,77.5 519,77.5 519,75 523,81 519,87 519,84.5 513.5,84.5" fill="var(--teal)" />
+          </svg>
+          <figcaption>Figure 2. The processing pipeline, from video frames to a heart rate.</figcaption>
+        </figure>
+
+        <ol class="steps">
+          <li>
+            <strong>Find the skin.</strong> The algorithm tracks the face and keeps the cheeks and the forehead, where skin shows plainly. It avoids
+            the eyes, the mouth, beard and the edges of the face.
+          </li>
+          <li>
+            <strong>Average the colour.</strong> In every frame it takes the mean red, green and blue values of those pixels. Averaging thousands of
+            pixels is what lifts a change of under one percent above camera noise.
+          </li>
+          <li>
+            <strong>Remove the noise.</strong> Slow drift from changing light and fast camera noise are filtered out, typically keeping only 0.7 to 4
+            Hz, the range of plausible human pulse rates.
+          </li>
+          <li>
+            <strong>Read the rhythm.</strong> The strongest rhythm in a window of a few seconds, or the count of the peaks, gives the heart rate.
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2><span>03</span>One waveform, several readings</h2>
+        <p>
+          The same pulse wave carries more than a rate. The timing of the beats gives heart rate variability. Slow changes in its size, and the tiny
+          movement of the head, carry the breathing rate.
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 660 250" role="img" aria-labelledby="f3t">
+            <title id="f3t">
+              A pulse wave with three beats. The gaps between the beats are marked, 0.94 seconds and 0.98 seconds, showing heart rate and its
+              variability
+            </title>
+            <defs>
+              <linearGradient id="fill3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--teal)" stop-opacity="0.3" />
+                <stop offset="1" stop-color="var(--teal)" stop-opacity="0" />
+              </linearGradient>
+              <marker id="tickA" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="var(--teal)" />
+              </marker>
+              <marker id="tickB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="var(--amber)" />
+              </marker>
+            </defs>
+            <g stroke="var(--line)"><path d="M40 196 L640 196" /></g>
+            <path id="wave3Fill" fill="url(#fill3)" />
+            <path id="wave3" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" />
+            <g id="peaks3" fill="var(--teal)"></g>
+            <g id="guides3" stroke="var(--teal)" stroke-dasharray="3 4" opacity="0.5"></g>
+            <g stroke="var(--teal)" marker-start="url(#tickA)" marker-end="url(#tickA)"><path d="M132 62 L367 62" /></g>
+            <text class="lab" x="250" y="50" text-anchor="middle" fill="var(--teal)">Beat to beat: 0.94 s</text>
+            <g stroke="var(--amber)" marker-start="url(#tickB)" marker-end="url(#tickB)"><path d="M367 104 L608 104" /></g>
+            <text class="lab" x="488" y="92" text-anchor="middle" fill="var(--amber)">Next gap: 0.98 s</text>
+            <text class="sub" x="250" y="226" text-anchor="middle">64 bpm</text>
+            <text class="sub" x="488" y="226" text-anchor="middle">61 bpm</text>
+            <text class="lab" x="40" y="34">A few seconds of pulse wave</text>
+          </svg>
+          <figcaption>
+            Figure 3. Simulated pulse wave. The gap between two beats sets the heart rate. The way that gap changes from beat to beat is heart rate
+            variability, so this reading needs the cleanest signal of all.
+          </figcaption>
+        </figure>
+
+        <div class="readings">
+          <div>
+            <h3>Heart rate</h3>
+            <span class="pill ok">Routine</span>
+            <p>The most robust reading. Good light and a still face are all it needs.</p>
+          </div>
+          <div>
+            <h3>Breathing rate</h3>
+            <span class="pill ok">Routine</span>
+            <p>The head moves with each breath, and the pulse grows and shrinks with it.</p>
+          </div>
+          <div>
+            <h3>Heart rate variability</h3>
+            <span class="pill warn">Needs care</span>
+            <p>Beat to beat timing. Small errors in peak timing change the result.</p>
+          </div>
+          <div>
+            <h3>Blood oxygen</h3>
+            <span class="pill ok">Emerging</span>
+            <p>Pulse strength across colour channels gives an estimate, with no finger clip.</p>
+          </div>
+          <div>
+            <h3>Blood pressure</h3>
+            <span class="pill ok">Next frontier</span>
+            <p>The pulse shape and timing carry the information. Trust is the hard part.</p>
+          </div>
+        </div>
+        <p class="after">
+          I wrote more about the last two in my papers on
+          <a href="/publications/">remote blood pressure estimation</a> and contactless monitoring in hospital patients.
+        </p>
+      </section>
+
+      <section>
+        <h2><span>04</span>Why it is hard</h2>
+        <p>Reading a pulse is easy. Reading it correctly, on every person and in every room, is the problem that keeps a research field busy.</p>
+        <ul class="breaks">
+          <li>
+            <b>Movement</b
+            ><span>Turning the head or walking changes which pixels are skin. That colour change is far larger than the heartbeat.</span>
+          </li>
+          <li>
+            <b>Light</b
+            ><span
+              >Dim light weakens the signal. Indoor lights flicker at mains frequency, and that flicker sits close to the range of pulse rates.</span
+            >
+          </li>
+          <li><b>Compression</b><span>Video compression is built to discard exactly this kind of faint, repeating colour change.</span></li>
+          <li>
+            <b>People differ</b
+            ><span
+              >Accuracy depends on the person and the setting. Skin tone, lighting, movement and how strongly a pulse shows at the skin all change the
+              signal, so a reading that is excellent on one person can be weaker on the next. A dependable system measures that spread and reports it,
+              instead of quoting a single average.</span
+            >
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <div class="verdict">
+          <p class="kicker">The takeaway</p>
+          <p class="headline">Seeing the beat was never the hard part. Proving the number is right is.</p>
+          <p class="body">
+            That is the line between a demo and a medical device. It is also where I have spent the last few years: testing contactless pulse
+            monitoring on real patients, against reference devices, in the conditions where it will be used.
+            <a href="https://panoptic.ai/">PanopticAI</a>, the company I co-founded, works on both halves of the problem: a pulse from pixels, with no
+            wires, no contact and nothing to wear, and the clinical evidence to trust it.
+          </p>
+        </div>
+        <p class="after">
+          Figures are illustrations, not data from a device. My papers on this topic are on the <a href="/publications/">publications page</a>.
+        </p>
+      </section>
+
+      <footer>Written by Nick CHIN.</footer>
+    </main>
+
+    <script>
+      (function () {
+        // one simulated beat, 0 to 1: a main dip and a smaller second dip
+        function beat(phase) {
+          var a = Math.exp(-Math.pow((phase - 0.18) / 0.06, 2));
+          var b = 0.42 * Math.exp(-Math.pow((phase - 0.4) / 0.075, 2));
+          return a + b;
+        }
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // figure 1: scrolling trace with a heart rate slider
+        var hr = document.getElementById("hr"),
+          out = document.getElementById("hrOut"),
+          wave = document.getElementById("wave"),
+          waveFill = document.getElementById("waveFill"),
+          cap = document.getElementById("cap"),
+          X0 = 400,
+          W = 256,
+          BASE = 210,
+          AMP = 124,
+          SPAN = 4;
+        function draw(t) {
+          var period = 60 / +hr.value,
+            d = "",
+            x,
+            y,
+            i;
+          for (i = 0; i <= W; i++) {
+            y = BASE - AMP * beat(((t - ((W - i) / W) * SPAN) / period) % 1);
+            d += (i ? " L" : "M") + (X0 + i).toFixed(1) + " " + y.toFixed(1);
+          }
+          wave.setAttribute("d", d);
+          waveFill.setAttribute("d", d + " L" + (X0 + W) + " " + BASE + " L" + X0 + " " + BASE + " Z");
+          cap.setAttribute("opacity", (1 - 0.4 * beat((t / period) % 1)).toFixed(3));
+          out.textContent = hr.value + " bpm";
+        }
+        hr.addEventListener("input", function () {
+          draw(window.__t || 0.62);
+        });
+        if (reduced) {
+          draw(0.62);
+        } else {
+          var t0 = performance.now();
+          (function loop(now) {
+            window.__t = (now - t0) / 1000 + 0.62;
+            draw(window.__t);
+            requestAnimationFrame(loop);
+          })(t0);
+        }
+
+        // figure 3: a fixed wave with gaps of 0.94 s and 0.98 s between the beats
+        var x0 = 40,
+          scale = 250,
+          base = 196,
+          amp = 118,
+          t1 = 0.2,
+          t2 = t1 + 0.94,
+          t3 = t2 + 0.98,
+          d = "",
+          i,
+          y;
+        for (i = 0; i <= 600; i++) {
+          var tt = i / scale;
+          // continuous phase: compress the third beat slightly to close the second gap
+          var ph = tt < t2 ? (tt - t1) / 0.94 : (tt - t2) / 0.98;
+          y = base - amp * beat(ph - Math.floor(ph));
+          d += (i ? " L" : "M") + (x0 + i).toFixed(1) + " " + y.toFixed(1);
+        }
+        document.getElementById("wave3").setAttribute("d", d);
+        document.getElementById("wave3Fill").setAttribute("d", d + " L640 " + base + " L40 " + base + " Z");
+        // beat one and two sit 0.94 s apart, beat three 0.98 s after beat two
+        var px = [t1, t2].map(function (t) {
+          return x0 + (t + 0.18 * 0.94) * scale;
+        });
+        px.push(x0 + (t3 + 0.18 * 0.98) * scale);
+        var peaks = "",
+          guides = "";
+        px.forEach(function (x) {
+          peaks += '<circle cx="' + x.toFixed(1) + '" cy="' + (base - amp).toFixed(1) + '" r="5" />';
+          guides += '<path d="M' + x.toFixed(1) + " " + (base - amp + 8).toFixed(1) + " L" + x.toFixed(1) + " " + base + '" />';
+        });
+        document.getElementById("peaks3").innerHTML = peaks;
+        document.getElementById("guides3").innerHTML = guides;
+      })();
+    </script>
+  </body>
+</html>

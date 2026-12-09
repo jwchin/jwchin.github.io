@@ -2,60 +2,324 @@
 layout: page
 permalink: /projects/
 title: projects
-description: apps and side projects I have designed and built for fun.
+description: an illustrated primer on my research, plus apps and side projects I have built for fun.
 nav: true
 nav_order: 3
 # keep the last lines clear of the fixed footer (config footer_fixed: true)
-# and pin the feedback note to the bottom of the viewport
 _styles: >-
-  .post { display: flex; flex-direction: column;
-    min-height: calc(100vh - 110px); }
+  .project-media { aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid
+  color-mix(in srgb, var(--global-text-color) 12%, transparent); }
 
-  .post article { flex: 1 0 auto; display: flex; flex-direction: column;
-    padding-bottom: 60px; }
+  .projects-grid { display: grid; gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-bottom: 3rem; }
 
-  .post article .feedback { margin-top: auto; }
+  .project-card { display: flex; flex-direction: column; position: relative;
+  overflow: hidden; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--global-text-color) 14%, transparent);
+  background: color-mix(in srgb, var(--global-text-color) 4%, var(--global-bg-color));
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
 
-  .launch-btn { display: inline-block; font-size: 0.45em; font-weight: 600;
-    line-height: 1; padding: 0.45em 1.1em; margin-left: 0.35em;
-    vertical-align: middle; border-radius: 999px;
-    border: 1.5px solid var(--global-theme-color);
-    color: var(--global-theme-color); background: transparent;
-    transition: background 0.2s ease, color 0.2s ease; }
+  .project-card:hover, .project-card:focus-within { transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--global-theme-color) 55%, transparent);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.45); }
 
-  .launch-btn:hover, .launch-btn:focus { background: var(--global-theme-color);
-    color: var(--global-bg-color); text-decoration: none; }
+  .project-card:focus-within { outline: none; }
+
+  .project-shot { display: block; width: 100%; height: 100%; object-fit: cover;
+  object-position: top center; background: #f5f2ee; }
+
+  .project-body { display: flex; flex-direction: column; flex: 1; gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem; }
+
+  .project-tag { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--global-theme-color); }
+
+  .project-title { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+
+  .project-title a { color: inherit; }
+
+  .project-title a::after { content: ""; position: absolute; inset: 0; }
+
+  .project-title a:focus-visible { outline: 2px solid var(--global-theme-color);
+  outline-offset: -4px; border-radius: 10px; }
+
+  .project-desc { margin: 0; font-size: 0.92rem; line-height: 1.45;
+  color: var(--global-text-color-light); }
+
+  .project-open { margin-top: auto; padding-top: 0.5rem; font-size: 0.85rem;
+  font-weight: 600; color: var(--global-theme-color); position: relative;
+  z-index: 1; }
+
+  .project-open:hover, .project-open:focus-visible { text-decoration: none; }
+
+  .project-card.featured { grid-column: 1 / -1; display: grid; gap: 0;
+  grid-template-columns: 1fr; }
+
+  .project-card.featured .project-media { aspect-ratio: 3 / 1; height: auto;
+  border-right: 0; border-bottom: 1px solid
+  color-mix(in srgb, var(--global-text-color) 12%, transparent); }
+
+  .project-card.featured .project-body { padding: 1.25rem 1.5rem 1.4rem; gap: 0.4rem; }
+
+  .project-card.featured .project-title { font-size: 1.5rem; }
+
+  .project-card.featured .project-desc { font-size: 1rem; max-width: 46rem; }
+
+  .project-card.featured .project-open { padding-top: 0.35rem; }
+
+  .projects-note { font-size: 0.85rem; color: var(--global-text-color-light); }
+
+  @media (max-width: 640px) {
+
+  .project-card.featured { grid-template-columns: 1fr; }
+
+  .project-card.featured .project-media { aspect-ratio: 16 / 10; height: auto;
+  border-right: 0; border-bottom: 1px solid
+  color-mix(in srgb, var(--global-text-color) 12%, transparent); }
+
+  .project-card.featured .project-body { padding: 1rem; }
+
+  .project-card.featured .project-title { font-size: 1.1rem; }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+  .project-card, .project-card:hover { transform: none; transition: none; }
+
+  }
 ---
 
-### <i class="fa-solid fa-hourglass-half"></i> Life in weeks · [Launch]({{ '/apps/life-weeks/' | relative_url }}){: .launch-btn}
+<div class="projects-grid">
+  <article class="project-card featured">
+    <div class="project-media">
+      <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/camera-vital-signs.webp' | relative_url }}"
+        style="object-position: center"
+        alt="Illustration of a camera lens facing a profile, with a glowing waveform travelling from the cheek to the lens"
+        width="1200"
+        height="676"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Illustrated primer</span>
+      <h3 class="project-title">
+        <a href="{{ '/notes/camera-vital-signs/' | relative_url }}">Camera-based vital sign monitoring</a>
+      </h3>
+      <p class="project-desc">
+        How an ordinary camera reads a pulse from your face. Remote photoplethysmography
+        (rPPG) in one page: the signal, the pipeline, what it can measure and what breaks it.
+      </p>
+      <a class="project-open" href="{{ '/notes/camera-vital-signs/' | relative_url }}">Read the primer →</a>
+    </div>
+  </article>
 
-See your life as a river: how far it has flowed, how far it may still run, and
-why the years feel faster as we age. Runs entirely in your browser.
+  <article class="project-card">
+    <div class="project-media">
+      <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/risk-workbench.webp' | relative_url }}"
+        alt="The risk file workbench with a risk table for an infusion pump and the hazard chain for the first row"
+        width="900"
+        height="562"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">MedTech quality</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/risk-workbench/' | relative_url }}">Risk file workbench</a>
+      </h3>
+      <p class="project-desc">
+        Draft a risk table in the shape ISO 14971 asks for: hazard, sequence of events, hazardous
+        situation, harm, control measures and residual risk on a matrix, with CSV and Markdown export.
+      </p>
+      <a class="project-open" href="{{ '/apps/risk-workbench/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-### <i class="fa-solid fa-chess-knight"></i> Chess · [Launch]({{ '/apps/chess/' | relative_url }}){: .launch-btn}
+  <article class="project-card">
+    <div class="project-media">
+      <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/agent-sandbox.webp' | relative_url }}"
+        alt="The agent sandbox with a seven step pipeline, a run summary and an event log"
+        width="900"
+        height="562"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Agent engineering</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/agent-sandbox/' | relative_url }}">Agent sandbox</a>
+      </h3>
+      <p class="project-desc">
+        Wire a pipeline for a language model, break a step on purpose, and watch retries, repair
+        loops, budgets and policy gates handle it. Simulated model, real control flow.
+      </p>
+      <a class="project-open" href="{{ '/apps/agent-sandbox/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-A playable chess demo with two player and vs AI modes, full rules, and a built in
-search engine.
+  <article class="project-card">
+    <div class="project-media">
+      <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/life-weeks.webp' | relative_url }}"
+        alt="The river of life scene in Life in weeks, with a row of week statistics above it"
+        width="900"
+        height="600"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Data visualisation</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/life-weeks/' | relative_url }}">Life in weeks</a>
+      </h3>
+      <p class="project-desc">
+        A life drawn as a river. Built around a published model of why the years feel
+        faster as we age. Enter a year and read your own.
+      </p>
+      <a class="project-open" href="{{ '/apps/life-weeks/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-### <i class="fa-solid fa-calculator"></i> Calculator with a memory · [Launch]({{ '/apps/calculator-with-a-memory/' | relative_url }}){: .launch-btn}
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/chess.webp' | relative_url }}"
+      style="object-position: center"
+        alt="The chess board at the start of a game against the AI"
+        width="900"
+        height="814"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Game engine</span>
+      <h3 class="project-title"><a href="{{ '/apps/chess/' | relative_url }}">Chess</a></h3>
+      <p class="project-desc">Full chess rules with a built-in engine, in two player and vs AI modes.</p>
+      <a class="project-open" href="{{ '/apps/chess/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-A personalised maths calculator that keeps a running memory of every sum.
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/maze-game.webp' | relative_url }}"
+        alt="The maze game screen with a maze, move controls and three commands for the agent"
+        width="900"
+        height="631"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Agent design</span>
+      <h3 class="project-title"><a href="{{ '/apps/maze-game/' | relative_url }}">Maze game</a></h3>
+      <p class="project-desc">
+        Direct a scripted agent to rebuild the level, then test its work by playing it.
+      </p>
+      <a class="project-open" href="{{ '/apps/maze-game/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-### <i class="fa-solid fa-spell-check"></i> Word trainer · [Launch]({{ '/apps/word-trainer/' | relative_url }}){: .launch-btn}
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/calculator-with-a-memory.webp' | relative_url }}"
+        alt="A phone screen showing the calculator with its number pad"
+        width="456"
+        height="766"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Teaching tool</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/calculator-with-a-memory/' | relative_url }}">Calculator with a memory</a>
+      </h3>
+      <p class="project-desc">
+        A maths calculator that keeps a running memory of every sum, so each button does
+        the same thing every time.
+      </p>
+      <a class="project-open" href="{{ '/apps/calculator-with-a-memory/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-A vocabulary trainer with flip cards, quizzes, and a word bank that grows.
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/word-trainer.webp' | relative_url }}"
+        alt="A phone screen showing the word trainer quiz"
+        width="456"
+        height="766"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Learning</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/word-trainer/' | relative_url }}">Word trainer</a>
+      </h3>
+      <p class="project-desc">Flip cards, quizzes and a growing word bank for a class vocabulary list.</p>
+      <a class="project-open" href="{{ '/apps/word-trainer/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-### <i class="fa-solid fa-feather"></i> Gratitude journal · [Launch]({{ '/apps/gratitude-journal/' | relative_url }}){: .launch-btn}
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/gratitude-journal.webp' | relative_url }}"
+        alt="A phone screen showing the gratitude journal"
+        width="456"
+        height="766"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Habit design</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/gratitude-journal/' | relative_url }}">Gratitude journal</a>
+      </h3>
+      <p class="project-desc">One good line a day, with streaks and stars to keep the habit going.</p>
+      <a class="project-open" href="{{ '/apps/gratitude-journal/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
 
-One good line a day, with streaks and stars to keep the habit going.
+  <article class="project-card">
+    <div class="project-media">
+  <img
+        class="project-shot"
+        src="{{ '/assets/img/projects/family-chore-chart.webp' | relative_url }}"
+        alt="A tablet screen showing the weekly family chore chart"
+        width="900"
+        height="609"
+        loading="lazy"
+      >
+    </div>
+    <div class="project-body">
+      <span class="project-tag">Shared tool</span>
+      <h3 class="project-title">
+        <a href="{{ '/apps/family-chore-chart/' | relative_url }}">Family chore chart</a>
+      </h3>
+      <p class="project-desc">A weekly chore chart the whole family can tick off together.</p>
+      <a class="project-open" href="{{ '/apps/family-chore-chart/' | relative_url }}">Open app →</a>
+    </div>
+  </article>
+</div>
 
-### <i class="fa-solid fa-list-check"></i> Family chore chart · [Launch]({{ '/apps/family-chore-chart/' | relative_url }}){: .launch-btn}
-
-A shared weekly chore chart the whole family can tick off together.
-
-### <i class="fa-solid fa-dungeon"></i> Maze game · [Launch]({{ '/apps/maze-game/' | relative_url }}){: .launch-btn}
-
-Reach the flag, then direct an AI agent to redesign the maze and play it again.
+<p class="projects-note">
+  The nine apps are single-page web apps built with HTML, CSS and JavaScript. Each runs
+  entirely in your browser, with no account and no server.
+</p>
 
 Found a bug, or have an idea to make one of these better? Email me at
 [nickchin@panoptic.ai](mailto:nickchin@panoptic.ai) with any feedback.

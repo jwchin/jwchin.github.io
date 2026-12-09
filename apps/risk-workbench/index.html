@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk file workbench: ISO 14971 hazard chains in the browser</title>
+<meta name="description" content="Draft an ISO 14971 style risk table: hazard, sequence of events, hazardous situation, harm, probability and severity, control measures, residual risk. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg:#f6f7f9; --card:#fff; --ink:#16191f; --muted:#667085; --line:#e1e4ea; --soft:#eef0f4;
+    --accent:#1f4e8c; --accent-soft:#e6eefb;
+    --ok:#1d7a4f; --ok-bg:#e2f3ea; --warn:#8a5a00; --warn-bg:#fdf0d3; --bad:#a81e2d; --bad-bg:#fbe1e4;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); line-height:1.45;
+    font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  h1 { margin:0; font-size:1.45rem; letter-spacing:-.01em; }
+  h2 { margin:0 0 .6rem; font-size:.95rem; }
+  p { margin:.3rem 0 0; }
+  button, select, input, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+
+  .back { position:fixed; top:10px; left:10px; z-index:20; font-weight:700; font-size:13px; color:#4b5563;
+    text-decoration:none; background:rgba(255,255,255,.92); padding:6px 13px; border-radius:999px;
+    box-shadow:0 1px 4px rgba(0,0,0,.18); border:1px solid var(--line); }
+  .back:hover { color:var(--ink); }
+
+  header { padding:1.1rem 1.4rem .9rem 7rem; background:var(--card); border-bottom:1px solid var(--line);
+    display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.4rem; }
+  header .lead { color:var(--muted); max-width:46rem; font-size:.9rem; }
+  header .actions { margin-left:auto; display:flex; gap:.5rem; flex-wrap:wrap; }
+  .btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:.45rem .8rem;
+    font-weight:600; font-size:.86rem; }
+  .btn:hover { border-color:#b9c0cc; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:#19406f; }
+
+  .notice { padding:.5rem 1.4rem .5rem 7rem; background:var(--warn-bg); color:#5c3d00; font-size:.82rem;
+    border-bottom:1px solid #f0dca6; }
+
+  .layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:1.1rem; padding:1.1rem 1.4rem 2rem; align-items:start; }
+  @media (max-width:900px) { .layout { grid-template-columns:minmax(0,1fr); } header, .notice { padding-left:7rem; } }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.1rem; }
+
+  .devices { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:.8rem; }
+  .devices button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:.4rem .85rem;
+    font-weight:600; font-size:.85rem; color:var(--muted); }
+  .devices button.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+
+  table { width:100%; border-collapse:collapse; font-size:.84rem; }
+  th, td { text-align:left; padding:.5rem .45rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:.74rem; text-transform:uppercase; letter-spacing:.05em; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:var(--soft); }
+  tbody tr.on { background:var(--accent-soft); box-shadow:inset 3px 0 0 var(--accent); }
+  td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .arrow { color:var(--muted); padding:0 .15rem; }
+
+  .chip { display:inline-block; font-size:.72rem; font-weight:700; padding:.1rem .5rem; border-radius:999px; white-space:nowrap; }
+  .chip.ok { background:var(--ok-bg); color:var(--ok); }
+  .chip.warn { background:var(--warn-bg); color:var(--warn); }
+  .chip.bad { background:var(--bad-bg); color:var(--bad); }
+
+  /* hazard chain */
+  .chain { display:grid; grid-template-columns:1fr auto 1fr auto 1fr auto 1fr; gap:.3rem; align-items:stretch; margin:.6rem 0 1rem; }
+  .chain .link { align-self:center; width:26px; height:10px; color:var(--accent); overflow:visible; }
+  .chain .box { border:1px solid var(--line); border-radius:10px; padding:.55rem .65rem; background:var(--card); }
+  .chain .box:last-child { border-color:#e3a4ab; }
+  .chain .k { display:block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:.25rem; }
+  .chain .box:last-child .k { color:var(--bad); }
+  .chain textarea { width:100%; min-width:0; border:0; resize:none; overflow:hidden; min-height:3.6em; padding:0; background:transparent; font-size:.86rem; line-height:1.35; }
+  .chain textarea:focus { outline:none; background:var(--soft); border-radius:6px; padding:0 .3rem; }
+  @media (max-width:620px) {
+    .chain { grid-template-columns:1fr; }
+    .chain .link { transform:rotate(90deg); justify-self:center; }
+  }
+  .flow path { stroke-dasharray:5 4; animation:dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-9; } }
+  @media (prefers-reduced-motion:reduce) { .flow path { animation:none; } }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.9rem; }
+  label.f { display:block; font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:.2rem; }
+  select, input[type=text] { width:100%; border:1px solid var(--line); border-radius:8px; padding:.42rem .5rem; background:var(--card); }
+  .scales { font-size:.78rem; color:var(--muted); margin-top:.35rem; }
+  .scales b { color:var(--ink); font-weight:600; }
+
+  /* matrix */
+  .matrix { width:100%; border-collapse:separate; border-spacing:3px; table-layout:fixed; margin-top:.4rem; }
+  .matrix th { font-size:.68rem; text-align:center; padding:.2rem; border:0; text-transform:none; letter-spacing:0; color:var(--muted); }
+  .matrix td { border:0; border-radius:6px; height:40px; text-align:center; padding:0; font-size:.7rem; font-weight:700; position:relative; }
+  .matrix td.ok { background:var(--ok-bg); }
+  .matrix td.warn { background:var(--warn-bg); }
+  .matrix td.bad { background:var(--bad-bg); }
+  .matrix .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin:0 2px; vertical-align:middle; }
+  .matrix .dot.init { border:2px solid var(--ink); }
+  .matrix .dot.res { background:var(--ink); }
+  .matrix td.sel { outline:3px solid var(--accent); outline-offset:-3px; }
+  .legend { font-size:.76rem; color:var(--muted); display:flex; gap:1rem; flex-wrap:wrap; margin-top:.4rem; }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:50%; border:2px solid var(--ink); margin-right:.3rem; vertical-align:-1px; }
+  .legend i.res { background:var(--ink); }
+  .legend .sw { width:12px; height:12px; border-radius:3px; border:0; }
+
+  .howto { margin:0; padding:.7rem 1.4rem .7rem 7rem; font-size:.88rem; color:#3b4250; background:var(--card); border-bottom:1px solid var(--line); }
+  @media (max-width:900px) { .howto { padding:.7rem 1.25rem; } }
+
+  .empty { color:var(--muted); font-size:.88rem; padding:1rem 0; }
+  @media (max-width:620px) { tbody td { white-space:nowrap; } }
+  .controls-list { margin:.4rem 0 0; padding-left:1.1rem; font-size:.86rem; }
+  .controls-list li { margin-bottom:.15rem; }
+  footer { padding:0 1.4rem 2rem; color:var(--muted); font-size:.8rem; max-width:70rem; }
+</style>
+</head>
+<body>
+<a class="back" href="../../projects/">&#8249; Projects</a>
+
+<header>
+  <div>
+    <h1>Risk file workbench</h1>
+    <p class="lead">Draft a risk table in the shape ISO 14971 asks for: each hazard, the events that lead to it, the hazardous situation, the harm, and the risk before and after control measures.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" id="addRow">+ Add my own row</button>
+    <button class="btn" id="exportCsv">Export CSV</button>
+    <button class="btn primary" id="exportMd">Export Markdown</button>
+  </div>
+</header>
+<div class="notice">
+  Educational demo, not a certified medical device tool. The rows are generic teaching examples, the probability and severity scales are examples, and nothing here replaces a manufacturer's own risk management file.
+</div>
+
+<p class="howto">
+  <b>How to use it.</b> Pick a device, then click a row of the risk table to open it. The four boxes read
+  left to right: the hazard, the events that expose someone to it, the hazardous situation and the harm.
+  Edit any box, add or remove control measures, and set the probability and severity before and after
+  the controls. The matrix shows every row at once, hollow circles for initial risk and solid circles for
+  residual risk. Add a row of your own with the button at the top, then export the table as CSV or
+  Markdown. The workbench never rates a risk for you: every figure is yours to justify.
+</p>
+
+<main class="layout">
+  <section class="card">
+    <div class="devices" id="devices"></div>
+    <h2 id="tableTitle"></h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Hazard</th><th>Harm</th><th>Initial P&#215;S</th><th>Residual P&#215;S</th><th>Residual verdict</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="detail"></section>
+</main>
+
+<footer>
+  ISO 14971:2019 terms used here: <b>hazard</b> (potential source of harm), <b>sequence of events</b> (how people or events expose someone to it), <b>hazardous situation</b> (person, property or environment exposed to the hazard), <b>harm</b>, <b>control measure</b>, <b>residual risk</b>. The acceptability zones (score 1 to 4 acceptable, 5 to 9 tolerable with justification, 10 or more unacceptable) are a made-up example policy. A real file states its own, and real control measures need verification that they work. Everything stays in this browser tab: nothing is stored or sent.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // Example scales. A real risk management file defines and justifies its own.
+  const P = ["", "Frequent", "Likely", "Occasional", "Unlikely", "Remote"];
+  const S = ["", "Negligible", "Minor", "Serious", "Critical", "Catastrophic"];
+
+  const DEVICES = {
+    pump: {
+      name: "Infusion pump",
+      rows: [
+        ["Air in the giving set", "Set runs dry or is not primed, pump keeps pushing", "Air enters the patient's vein", "Air embolism", 5, 2, 1, ["Air-in-line sensor stops the pump", "Priming check before start"]],
+        ["Free flow through the set", "Door opened while the set is under gravity head", "Uncontrolled flow into the patient", "Overdose", 5, 2, 1, ["Anti-free-flow valve in the set", "Door sensor pauses the pump"]],
+        ["Delivery stops", "Upstream line kinked, occlusion not noticed", "Therapy silently interrupted", "Deterioration from missed therapy", 4, 3, 2, ["Upstream occlusion alarm", "Pressure trend on screen"]],
+        ["Wrong dose entered", "Decimal point or concentration typed wrongly", "Patient receives several times the dose", "Overdose", 4, 4, 2, ["Hard dose limits", "Facility drug library", "Confirmation screen before start"]],
+        ["Alarm not heard", "Alarm silenced and forgotten", "Staff do not respond to a stop", "Delayed response", 3, 3, 2, ["Silence limited to two minutes", "High-priority alarms cannot be silenced for long"]],
+        ["Battery runs flat", "Low battery warning missed", "Pump stops away from mains power", "Therapy interruption", 3, 3, 2, ["Two-stage low battery alarm", "Hours remaining shown on screen"]]
+      ]
+    },
+    oximeter: {
+      name: "Pulse oximeter",
+      rows: [
+        ["Wrong SpO2 under poor signal", "Motion or low perfusion, sensor keeps reporting", "Clinician trusts a number with no valid pulse", "Hypoxaemia missed", 4, 4, 2, ["Signal quality indicator", "Suppress the number when no pulse is detected"]],
+        ["SpO2 bias across patients", "Sensor calibrated on a narrow range of volunteers", "Reading is less accurate for some patients", "Delayed treatment", 4, 3, 2, ["Functional tester validation across pigment levels", "Limitations stated in the instructions", "Confirm with blood gas when the result is in doubt"]],
+        ["Alarm switched off", "Alarm limits disabled at setup", "Desaturation not announced", "Hypoxaemia missed", 4, 3, 2, ["Alarms on by default", "Explicit confirmation to disable"]],
+        ["Sensor overheats", "Component failure drives excess LED current", "Skin in contact with a hot sensor", "Burn", 3, 2, 1, ["Current limit in hardware", "Insulation and temperature test"]],
+        ["Probe passed between patients", "Reusable finger probe not cleaned", "Next patient contacts the probe", "Cross-infection", 2, 4, 2, ["Single-patient sensors", "Cleaning instructions with validated contact times"]]
+      ]
+    },
+    samd: {
+      name: "ECG analysis software",
+      rows: [
+        ["Ischaemia not flagged", "Algorithm misses a subtle pattern, result reads normal", "Clinician acts on a normal result", "Delayed treatment of ischaemia", 5, 3, 2, ["Clinician overread required", "Low-confidence results labelled as such", "Reference dataset reviewed after every model change"]],
+        ["False positive", "Artifact read as ischaemia", "Unnecessary further testing", "Unnecessary invasive procedure", 3, 4, 3, ["Clinician overread required", "Artifact detection before analysis"]],
+        ["Unvalidated update deployed", "Model swapped without regression testing", "Site runs software nobody tested", "Wrong analysis at scale", 4, 2, 1, ["Signed releases only", "Regression suite on every build"]],
+        ["Result tied to wrong patient", "Record mismatch at import", "Clinician reads another patient's ECG", "Wrong patient treated", 3, 3, 2, ["Two identifiers at import", "Mismatch blocked at the interface"]],
+        ["Network outage", "Results cannot reach the record system", "Analysis unavailable", "Delayed diagnosis", 3, 4, 3, ["Downtime procedure", "Local read fallback"]]
+      ]
+    },
+    thermometer: {
+      name: "Infrared thermometer",
+      rows: [
+        ["Reading taken in the wrong spot", "Probe aimed off the tympanum", "Febrile patient reads normal", "Fever missed", 3, 4, 2, ["Placement guidance on the device", "Reading rejected when off-target"]],
+        ["Probe passed between patients", "No probe cover between uses", "Next patient contacts the probe", "Cross-infection", 3, 4, 2, ["Single-use probe covers", "Cleaning instructions"]],
+        ["Battery leaks", "Non-certified cell fitted by the user", "Chemical contact with skin", "Minor chemical burn", 2, 3, 1, ["Certified cells specified", "Battery compartment marked"]],
+      ]
+    }
+  };
+
+  const state = { device: "pump", sel: 0, rows: [], dirty: false };
+  const $ = (sel, root) => (root || document).querySelector(sel);
+
+  const zone = score => (score <= 4 ? "ok" : score <= 9 ? "warn" : "bad");
+  const zoneName = z => ({ ok: "Acceptable", warn: "Tolerable, justify", bad: "Unacceptable" }[z]);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function load(device) {
+    state.device = device;
+    state.sel = 0;
+    state.dirty = false;
+    state.rows = DEVICES[device].rows.map(r => ({ hazard: r[0], events: r[1], situation: r[2], harm: r[3], s: r[4], s1: r[4], p0: r[5], p1: r[6], controls: r[7].slice() }));
+  }
+
+  function renderDevices() {
+    const box = $("#devices");
+    box.innerHTML = "";
+    Object.keys(DEVICES).forEach(key => {
+      const b = document.createElement("button");
+      b.textContent = DEVICES[key].name;
+      b.className = key === state.device ? "on" : "";
+      b.onclick = () => {
+        if (key === state.device) return;
+        if (state.dirty && !window.confirm("Switch device and discard your edits to this table?")) return;
+        load(key); render();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function renderRows() {
+    $("#tableTitle").textContent = DEVICES[state.device].name + ": risk table";
+    $("#rows").innerHTML = state.rows.map((r, i) => {
+      const z = zone(r.p1 * r.s1);
+      return `<tr class="${i === state.sel ? "on" : ""}" data-i="${i}" tabindex="0" aria-label="Row ${i + 1}, ${esc(r.hazard)}">
+        <td class="num">${i + 1}</td>
+        <td>${esc(r.hazard)}</td>
+        <td>${esc(r.harm)}</td>
+        <td class="num">${r.p0} &#215; ${r.s} <span class="chip ${zone(r.p0 * r.s)}">${r.p0 * r.s}</span></td>
+        <td class="num">${r.p1} &#215; ${r.s1} <span class="chip ${z}">${r.p1 * r.s1}</span></td>
+        <td><span class="chip ${z}">${zoneName(z)}</span></td>
+      </tr>`;
+    }).join("");
+    $("#rows").querySelectorAll("tr").forEach(tr => {
+      const pick = () => { state.sel = +tr.dataset.i; render(); $("#detail").querySelector("textarea, select").focus(); };
+      tr.onclick = pick;
+      tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+    });
+  }
+
+  function matrix(r) {
+    const cells = {};
+    state.rows.forEach((row, i) => {
+      const k = row.p1 + "-" + row.s1;
+      (cells[k] = cells[k] || []).push({ res: true, i });
+      (cells[row.p0 + "-" + row.s] = cells[row.p0 + "-" + row.s] || []).push({ res: false, i });
+    });
+    let html = `<table class="matrix" aria-label="Risk matrix"><tr><th></th>${S.slice(1).map((s, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
+    for (let p = 5; p >= 1; p--) {
+      html += `<tr><th>${p}</th>`;
+      for (let s = 1; s <= 5; s++) {
+        const z = zone(p * s), marks = (cells[p + "-" + s] || []).map(m =>
+          `<span class="dot ${m.res ? "res" : "init"}" title="${m.res ? "Residual" : "Initial"}, row ${m.i + 1}" style="${m.i === state.sel ? "outline:2px solid var(--accent);outline-offset:1px" : ""}"></span>`).join("");
+        const here = (p === r.p0 && s === r.s) || (p === r.p1 && s === r.s1);
+        html += `<td class="${z} ${here ? "sel" : ""}">${marks}<span style="position:absolute;right:3px;bottom:1px;font-weight:500;opacity:.55">${p * s}</span></td>`;
+      }
+      html += "</tr>";
+    }
+    return html + "</table>";
+  }
+
+  const field = (key, label) => `<div class="box"><span class="k">${label}</span><textarea data-f="${key}" rows="1">${esc(state.rows[state.sel][key])}</textarea></div>`;
+
+  const grow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+
+  function renderDetail() {
+    if (!state.rows.length) {
+      $("#detail").innerHTML = '<h2>No rows</h2><p class="empty">Add a row, or pick another device.</p>';
+      return;
+    }
+    const r = state.rows[state.sel], z0 = zone(r.p0 * r.s), z1 = zone(r.p1 * r.s1);
+    const pSel = (key, label) => `<div><label class="f" for="f-${key}">${label}</label>
+      <select id="f-${key}" data-p="${key}">${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${r[key] === v ? "selected" : ""}>${v}: ${P[v]}</option>`).join("")}</select></div>`;
+    $("#detail").innerHTML = `
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:.6rem">
+        <h2 style="margin:0">Row ${state.sel + 1}</h2>
+        <button class="btn" id="delRow" style="color:var(--bad)">Delete row</button>
+      </div>
+      <div class="chain" aria-label="Hazard chain">
+        ${field("hazard", "Hazard")}
+        <svg class="link flow" viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h22" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 1l5 4-5 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        ${field("events", "Sequence of events")}
+        <svg class="link flow" viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h22" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 1l5 4-5 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        ${field("situation", "Hazardous situation")}
+        <svg class="link flow" viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h22" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19 1l5 4-5 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        ${field("harm", "Harm")}
+      </div>
+
+      <div class="box" style="border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem">
+        <span class="k" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Control measures</span>
+        <ol class="controls-list">${r.controls.map((c, i) => `<li>${esc(c)} <button data-del="${i}" title="Remove" aria-label="Remove control" style="border:0;background:none;color:var(--muted)">&#10005;</button></li>`).join("")}</ol>
+        <div style="display:flex;gap:.4rem;margin-top:.4rem"><input type="text" id="newControl" placeholder="Add a control measure" style="flex:1"><button class="btn" id="addControl">Add</button></div>
+      </div>
+
+      <div class="grid2" style="margin-top:1rem">
+        <div>${pSel("p0", "Initial probability")}</div>
+        <div><label class="f" for="f-s">Initial severity</label>
+          <select id="f-s" data-p="s">${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${r.s === v ? "selected" : ""}>${v}: ${S[v]}</option>`).join("")}</select></div>
+        <div>${pSel("p1", "Residual probability")}</div>
+        <div><label class="f" for="f-s1">Residual severity</label>
+          <select id="f-s1" data-p="s1">${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${r.s1 === v ? "selected" : ""}>${v}: ${S[v]}</option>`).join("")}</select></div>
+        <div style="display:flex;flex-direction:column;justify-content:flex-end">
+          <div style="font-size:.82rem">Initial <span class="chip ${z0}">${r.p0 * r.s} ${zoneName(z0)}</span></div>
+          <div style="font-size:.82rem;margin-top:.3rem">Residual <span class="chip ${z1}">${r.p1 * r.s} ${zoneName(z1)}</span></div>
+        </div>
+      </div>
+      ${r.p1 * r.s1 > r.p0 * r.s ? '<p style="font-size:.82rem;color:var(--bad);font-weight:600;margin:.5rem 0 0">Residual risk scores higher than the initial risk. Check the figures.</p>' : ""}
+      <p class="scales">You set the residual figures yourself: the workbench does not infer them from the controls. A control can lower how often the harm happens (probability), how bad it is (severity), or both.</p>
+
+      <h2 style="margin-top:1.1rem">Risk matrix, ${esc(DEVICES[state.device].name)}</h2>
+      ${matrix(r)}
+      <div class="legend">
+        <span><i></i>Initial risk</span><span><i class="res"></i>Residual risk</span>
+        <span><span class="sw" style="background:var(--ok-bg)"></span> 1 to 4</span>
+        <span><span class="sw" style="background:var(--warn-bg)"></span> 5 to 9</span>
+        <span><span class="sw" style="background:var(--bad-bg)"></span> 10 to 25</span>
+      </div>`;
+
+    $("#detail").querySelectorAll("textarea").forEach(t => t.oninput = () => { r[t.dataset.f] = t.value; state.dirty = true; grow(t); renderRows(); });
+    $("#detail").querySelectorAll("select").forEach(s => s.onchange = () => { r[s.dataset.p] = +s.value; state.dirty = true; render(); });
+    $("#detail").querySelectorAll("textarea").forEach(grow);
+    $("#delRow").onclick = () => { state.rows.splice(state.sel, 1); state.sel = Math.min(state.sel, state.rows.length - 1); state.dirty = true; render(); };
+    $("#detail").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { r.controls.splice(+b.dataset.del, 1); state.dirty = true; renderDetail(); });
+    const add = () => {
+      const v = $("#newControl").value.trim();
+      if (!v) return;
+      r.controls.push(v);
+      state.dirty = true;
+      renderDetail();
+    };
+    $("#addControl").onclick = add;
+    $("#newControl").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  }
+
+  function render() { renderDevices(); renderRows(); renderDetail(); }
+
+  // ---- export ----
+  const HEAD = ["No.", "Hazard", "Sequence of events", "Hazardous situation", "Harm", "Initial probability", "Initial severity", "Initial score", "Residual probability", "Residual severity", "Residual score", "Residual verdict", "Control measures"];
+  const cells = () => state.rows.map((r, i) => [i + 1, r.hazard, r.events, r.situation, r.harm, P[r.p0], S[r.s], r.p0 * r.s, P[r.p1], S[r.s1], r.p1 * r.s1, zoneName(zone(r.p1 * r.s)), r.controls.join("; ")]);
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+
+  const slug = () => DEVICES[state.device].name.toLowerCase().replace(/\s+/g, "-");
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  $("#exportCsv").onclick = () => {
+    const lines = [HEAD, ...cells()].map(row => row.map(q).join(","));
+    download(`risk-table-${slug()}.csv`, "\ufeff" + lines.join("\r\n"), "text/csv");
+  };
+
+  $("#exportMd").onclick = () => {
+    const lines = [`# Risk table: ${DEVICES[state.device].name}`, "",
+      "| " + HEAD.join(" | ") + " |", "|" + HEAD.map(() => " --- ").join("|") + "|",
+      ...cells().map(row => "| " + row.map(v => String(v).replace(/\|/g, "\\|")).join(" | ") + " |"), "",
+      "Educational example. Probability and severity scales and acceptability zones are illustrative."];
+    download(`risk-table-${slug()}.md`, lines.join("\n"), "text/markdown");
+  };
+
+  $("#addRow").onclick = () => {
+    state.rows.push({ hazard: "New hazard", events: "", situation: "", harm: "", s: 3, s1: 3, p0: 3, p1: 3, controls: [] });
+    state.sel = state.rows.length - 1;
+    state.dirty = true;
+    render();
+  };
+
+  load("pump");
+  render();
+})();
+</script>
+</body>
+</html>

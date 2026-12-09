@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent sandbox: wire a pipeline, break it, watch the gates hold</title>
+<meta name="description" content="Assemble an LLM pipeline from steps, inject failures, and watch retries, repair loops, budgets and policy gates behave on a simulated model. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg:#f6f7f9; --card:#fff; --ink:#16191f; --muted:#667085; --line:#e1e4ea; --soft:#eef0f4;
+    --accent:#5b3fa8; --accent-soft:#efe9fb;
+    --ok:#1d7a4f; --ok-bg:#e2f3ea; --warn:#8a5a00; --warn-bg:#fdf0d3; --bad:#a81e2d; --bad-bg:#fbe1e4;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  h1 { margin:0; font-size:1.45rem; letter-spacing:-.01em; }
+  h2 { margin:0 0 .55rem; font-size:.95rem; }
+  p { margin:.3rem 0 0; }
+  button, select, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  button:disabled { cursor:not-allowed; opacity:.55; }
+
+  .back { position:fixed; top:10px; left:10px; z-index:20; font-weight:700; font-size:13px; color:#4b5563;
+    text-decoration:none; background:rgba(255,255,255,.92); padding:6px 13px; border-radius:999px;
+    box-shadow:0 1px 4px rgba(0,0,0,.18); border:1px solid var(--line); }
+  .back:hover { color:var(--ink); }
+
+  header { padding:1.1rem 1.4rem .9rem 7rem; background:var(--card); border-bottom:1px solid var(--line);
+    display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.4rem; }
+  header .lead { color:var(--muted); max-width:46rem; font-size:.9rem; }
+  header .actions { margin-left:auto; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .btn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:.45rem .8rem;
+    font-weight:600; font-size:.86rem; }
+  .btn:hover:not(:disabled) { border-color:#b9c0cc; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover:not(:disabled) { background:#48318a; }
+  .btn.danger { color:var(--bad); }
+
+  .notice { padding:.5rem 1.4rem .5rem 7rem; background:var(--soft); color:#3b4250; font-size:.82rem; border-bottom:1px solid var(--line); }
+
+  .layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:1.1rem; padding:1.1rem 1.4rem 2rem; align-items:start; }
+  @media (max-width:900px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > div:last-child { order:-1; } header, .notice { padding-left:7rem; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.1rem; margin-bottom:1rem; }
+
+  /* pipeline strip */
+  .strip { display:flex; flex-wrap:wrap; gap:.55rem .25rem; padding:.3rem .1rem .6rem; }
+  .node { flex:0 0 auto; min-width:92px; border:1px solid var(--line); border-radius:10px; padding:.35rem .6rem; text-align:center;
+    font-size:.78rem; font-weight:600; background:var(--card); transition:box-shadow .15s, border-color .15s; position:relative; }
+  .node small { display:block; font-weight:500; color:var(--muted); font-size:.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px; }
+  .node.active { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--accent-soft); }
+  .node.done { border-color:var(--ok); }
+  .node.fail { border-color:var(--bad); background:var(--bad-bg); }
+  .node.skip { border-style:dashed; border-color:#b9c0cc; background:var(--card); color:var(--muted); }
+  .node.jump::before { content:""; position:absolute; top:-9px; left:50%; width:8px; height:8px; border-radius:50%; background:var(--warn); transform:translateX(-50%); display:none; }
+  .node.jump.show::before { display:block; }
+  .unit { display:inline-flex; align-items:center; gap:.25rem; }
+  .unit .node { display:inline-block; }
+  .conn { flex:0 0 22px; align-self:center; height:10px; color:#a3a9b5; }
+  .conn.on { color:var(--accent); }
+  .conn path { stroke-dasharray:4 3; }
+  .conn.on path { animation:dash .6s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-7; } }
+  @media (prefers-reduced-motion:reduce) { .conn.on path { animation:none; } }
+
+  .palette { display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.9rem; }
+  .palette button { border:1px dashed #b9c0cc; background:var(--card); border-radius:8px; padding:.35rem .7rem; font-weight:600; font-size:.8rem; color:#3b4250; }
+  .palette button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); border-style:solid; }
+
+  .step { border:1px solid var(--line); border-radius:10px; padding:.6rem .75rem; margin-bottom:.5rem; background:var(--card);
+    display:grid; grid-template-columns:auto 1fr; gap:.2rem .7rem; align-items:start; }
+  .step .n { width:24px; height:24px; border-radius:50%; background:var(--soft); font-weight:700; font-size:.78rem; display:grid; place-items:center; margin-top:.1rem; }
+  .step .type { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); }
+  .step .cfg { grid-column:2; display:flex; gap:.5rem .9rem; flex-wrap:wrap; align-items:end; margin-top:.35rem; }
+  .step .tools { grid-column:1 / -1; display:flex; gap:.3rem; margin-top:.4rem; }
+  .step .tools button { border:0; background:var(--soft); border-radius:6px; padding:.15rem .5rem; font-size:.74rem; font-weight:600; }
+  label.f { display:block; font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:.15rem; }
+  select, input { border:1px solid var(--line); border-radius:8px; padding:.35rem .5rem; background:var(--card); max-width:100%; }
+  input[type=range] { accent-color:var(--accent); padding:0; border:0; width:130px; }
+  .out { font-size:.78rem; font-weight:600; color:var(--muted); min-width:3.2em; text-align:right; }
+  .empty { color:var(--muted); font-size:.88rem; padding:.6rem 0; }
+
+  .budget { display:flex; gap:.6rem 1rem; flex-wrap:wrap; align-items:end; }
+  .budget .grow { flex:1; min-width:180px; }
+
+  /* run panel */
+  .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:.5rem; margin-bottom:.8rem; }
+  .summary .tile { border:1px solid var(--line); border-radius:10px; padding:.5rem .65rem; }
+  .summary .k { display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  .summary .v { font-size:1.15rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .chip { display:inline-block; font-size:.72rem; font-weight:700; padding:.12rem .55rem; border-radius:999px; }
+  .chip.ok { background:var(--ok-bg); color:var(--ok); }
+  .chip.warn { background:var(--warn-bg); color:var(--warn); }
+  .chip.bad { background:var(--bad-bg); color:var(--bad); }
+  .chip.idle { background:var(--soft); color:var(--muted); }
+
+  .trace { width:100%; font-size:.76rem; border-collapse:collapse; margin-bottom:.8rem; }
+  .trace td { padding:2px 0; white-space:nowrap; color:var(--muted); width:1%; }
+  .trace td.lane { position:relative; height:18px; min-width:180px; width:auto; }
+  .trace td.lane::before { content:""; position:absolute; inset:0 auto 0 0; width:100%; background:var(--soft); border-radius:4px; }
+  .trace .seg { position:absolute; top:3px; height:12px; border-radius:4px; background:var(--accent); opacity:.9; }
+  .trace .seg.retry { background:var(--warn); }
+  .trace .seg.fail { background:var(--bad); }
+  .trace .seg.pass { background:var(--ok); }
+
+  .log { list-style:none; margin:0; padding:0; max-height:340px; overflow-y:auto; font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .log li { display:grid; grid-template-columns:62px 84px 1fr; gap:.6rem; padding:.15rem .3rem; border-radius:5px; }
+  .log li:nth-child(odd) { background:var(--soft); }
+  .log .t { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .log li.ok .m::before { content:"+ "; color:var(--ok); }
+  .log li.warn .m::before { content: "! "; color:var(--warn); }
+  .log li.bad .m::before { content: "\00d7 "; color:var(--bad); }
+  .log li.info .m::before { content: "\203a "; color:var(--muted); }
+
+  .howto { margin:0; padding:.7rem 1.4rem .7rem 7rem; font-size:.88rem; color:#3b4250; background:var(--card); border-bottom:1px solid var(--line); }
+  @media (max-width:900px) { .howto { padding:.7rem 1.25rem; } }
+
+  .locked { pointer-events:none; opacity:.55; }
+
+  footer { padding:0 1.4rem 2rem; color:var(--muted); font-size:.8rem; max-width:70rem; }
+</style>
+</head>
+<body>
+<a class="back" href="../../projects/">&#8249; Projects</a>
+
+<header>
+  <div>
+    <h1>Agent sandbox</h1>
+    <p class="lead">Assemble a pipeline for a language model, break a step on purpose, and watch what the retries, repair loop, budget and policy gate do about it.</p>
+  </div>
+  <div class="actions">
+    <label class="f" for="speed">Speed</label>
+    <select id="speed"><option value="1">1&#215;</option><option value="3" selected>3&#215;</option><option value="10">10&#215;</option></select>
+    <button class="btn" id="stop" disabled>Stop</button>
+    <button class="btn primary" id="run">Run pipeline</button>
+  </div>
+</header>
+<div class="notice">
+  The model is simulated: latencies, token counts, error rates and prices are illustrative, and no request leaves this browser. The control flow is real: retries with backoff, repair loops, budget halts and policy gates run as shown.
+</div>
+
+<p class="howto">
+  <b>How to use it.</b> Pick a starting pipeline under Start from, or add steps one at a time with the
+  buttons under the diagram. Each step has its own settings: drag a slider to make a source less reliable
+  or a model more error prone. Set the two budget caps if the run should stop on spend. Press Run
+  pipeline, then follow the highlighted node, the time trace and the event log. To see the safety net
+  work, lower Source uptime or raise Temperature, and compare a run with a check, a repair loop and a
+  policy gate against the No safety net template. Remove a step or move it with the buttons on the step.
+</p>
+
+<main class="layout">
+  <div>
+    <section class="card">
+      <h2>Start from</h2>
+      <div class="palette" id="templates"></div>
+      <h2>Pipeline</h2>
+      <div class="strip" id="strip"></div>
+      <div class="palette" id="palette"></div>
+      <div id="steps"></div>
+    </section>
+
+    <section class="card">
+      <h2>Budget</h2>
+      <div class="budget">
+        <div class="grow"><label class="f" for="maxCost">Cost cap (USD)</label><input id="maxCost" type="number" min="0" step="0.01" value="0.05"></div>
+        <div class="grow"><label class="f" for="maxTokens">Token cap</label><input id="maxTokens" type="number" min="0" step="100" value="20000"></div>
+      </div>
+      <p style="font-size:.78rem;color:var(--muted)">The run halts as soon as a step pushes either figure past its cap.</p>
+    </section>
+  </div>
+
+  <div>
+    <section class="card" id="runPanel" style="scroll-margin-top:4rem">
+      <h2>Run</h2>
+      <div class="summary" id="summary"></div>
+      <div style="overflow-x:auto"><table class="trace" id="trace"></table></div>
+      <h2>Event log</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  The idea on show is that a model call is one unreliable part inside a controlled process. Fetch steps fail with the inverse of their uptime. Model steps make more mistakes when the temperature is high, and small models start out less reliable than large ones. Each enabled check catches a defective draft 60% of the time and falsely fails a clean draft 3% of the time, except the length limit, which compares the token count of the draft with the limit. Model calls that error retry up to 3 times with backoff. A repair loop sends a failed draft back to the model a set number of times. A policy gate can halt the run or flag it for review. Nothing is stored or sent.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const TYPES = {
+    prompt: { label: "Input", make: () => ({ text: "Summarise the fetched page in under 120 words, for a hospital procurement team." }) },
+    fetch:  { label: "Fetch", make: () => ({ url: "https://example.org/source.pdf", up: 0.85, out: 2400 }) },
+    llm:    { label: "Model", make: () => ({ model: "small", temp: 0.4, err: 0.05 }) },
+    check:  { label: "Check", make: () => ({ source: false, required: true, length: true, banned: true, max: 1200 }) },
+    loop:   { label: "Repair loop", make: () => ({ tries: 2 }) },
+    gate:   { label: "Policy gate", make: () => ({ rule: "check", cap: 0.02 }) },
+    output: { label: "Publish", make: () => ({}) }
+  };
+  // Illustrative model card for the simulated models.
+  const MODELS = {
+    small: { defect: 0.30, tempEffect: 0.5, out: 420, ms: 350, priceIn: 0.15, priceOut: 0.60 },
+    large: { defect: 0.10, tempEffect: 0.35, out: 900, ms: 1400, priceIn: 3, priceOut: 15 }
+  };
+  const TEMPLATES = [
+    ["Answer from a source", ["prompt", "fetch", "llm", "check", "loop", "gate", "output"]],
+    ["Draft, then refine", ["prompt", "llm", "llm", "check", "loop", "output"]],
+    ["No safety net", ["prompt", "fetch", "llm", "output"]]
+  ];
+  const RULES = { source: "Source loaded", required: "Required section present", length: "Length limit", banned: "Banned terms" };
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const pct = v => Math.round(v * 100) + "%";
+  const usd = v => "$" + v.toFixed(4);
+  const words = s => (s.trim() ? s.trim().split(/\s+/).length : 0);
+
+  let uid = 0;
+  let steps = [];
+  let run = null; // active run state, or null when idle
+
+  function build(template) {
+    steps = template.map(t => Object.assign({ id: ++uid, type: t }, TYPES[t].make()));
+    if (template.includes("fetch")) steps.filter(s => s.type === "check").forEach(s => { s.source = true; });
+    renderSteps();
+    renderIdle();
+  }
+
+  // ---- editor ----
+  const range = (s, key, label, fmt) => `<div><label class="f">${label}</label><input type="range" min="0" max="1" step="0.05" value="${s[key]}" data-r="${key}" aria-label="${label}"> <span class="out" data-o="${key}">${fmt(s[key])}</span></div>`;
+  const num = (s, key, label, min, step, max) => `<div><label class="f">${label}</label><input type="number" data-n="${key}" value="${s[key]}" aria-label="${label}" min="${min}" max="${max}" step="${step}" style="width:96px"></div>`;
+  const toggle = (s, key, label) => `<label style="font-size:.82rem;display:flex;align-items:center;gap:.3rem;padding-bottom:.35rem"><input type="checkbox" data-c="${key}" ${s[key] ? "checked" : ""}>${label}</label>`;
+
+  function cfg(s) {
+    switch (s.type) {
+      case "prompt": return `<div style="grid-column:2"><textarea data-t="text" rows="3" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:.4rem .5rem;font:inherit;font-size:.86rem">${esc(s.text)}</textarea></div>`;
+      case "fetch": return `<div><label class="f">Source</label><input data-t="url" value="${esc(s.url)}" style="width:220px"></div>${range(s, "up", "Source uptime", pct)}${num(s, "out", "Tokens returned", 200, 100, 12000)}`;
+      case "llm": return `<div><label class="f">Model</label><select data-k="model"><option value="small" ${s.model === "small" ? "selected" : ""}>small</option><option value="large" ${s.model === "large" ? "selected" : ""}>large</option></select></div>${range(s, "temp", "Temperature", pct)}${range(s, "err", "Service error rate", pct)}`;
+      case "check": return `<div style="display:flex;gap:.9rem;flex-wrap:wrap">${toggle(s, "source", RULES.source)}${toggle(s, "required", RULES.required)}${toggle(s, "length", "Length limit")}${toggle(s, "banned", "Banned terms")}</div>${num(s, "max", "Max tokens", 200, 100, 20000)}`;
+      case "loop": return num(s, "tries", "Repair attempts", 0, 1, 5);
+      case "gate": return `<div><label class="f">Rule</label><select data-k="rule">
+          <option value="check" ${s.rule === "check" ? "selected" : ""}>Halt if the last check failed</option>
+          <option value="cost" ${s.rule === "cost" ? "selected" : ""}>Halt if cost passes a cap</option>
+          <option value="review" ${s.rule === "review" ? "selected" : ""}>Flag for human review</option></select></div>${s.rule === "cost" ? num(s, "cap", "Cost cap (USD)", 0, 0.01, 5) : ""}`;
+      default: return `<span style="font-size:.8rem;color:var(--muted)">Emits the final draft. Nothing is sent anywhere.</span>`;
+    }
+  }
+
+  function renderSteps() {
+    const box = $("#steps");
+    if (!steps.length) { box.innerHTML = '<p class="empty">No steps. Add one below, or start from a template.</p>'; }
+    else box.innerHTML = steps.map((s, i) => `<div class="step" data-i="${i}">
+      <span class="n">${i + 1}</span>
+      <div><span class="type">${TYPES[s.type].label}</span></div>
+      <div class="cfg">${cfg(s)}</div>
+      <div class="tools">
+        <button data-mv="-1" aria-label="Move up">&#9650;</button><button data-mv="1" aria-label="Move down">&#9660;</button>
+        <button data-del style="margin-left:auto;color:var(--bad)">Remove</button>
+      </div></div>`).join("");
+
+    box.querySelectorAll(".step").forEach(el => {
+      const s = steps[+el.dataset.i];
+      el.querySelectorAll("[data-r]").forEach(r => r.oninput = () => { s[r.dataset.r] = +r.value; $(`[data-o="${r.dataset.r}"]`, el).textContent = pct(+r.value); });
+      el.querySelectorAll("[data-n]").forEach(n => n.onchange = () => { s[n.dataset.n] = readCap(n, s[n.dataset.n]); });
+      el.querySelectorAll("[data-c]").forEach(c => c.onchange = () => { s[c.dataset.c] = c.checked; });
+      el.querySelectorAll("[data-k]").forEach(k => k.onchange = () => { s[k.dataset.k] = k.value; renderSteps(); });
+      el.querySelectorAll("[data-t]").forEach(t => t.oninput = () => { s[t.dataset.t] = t.value; });
+      el.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { const j = +el.dataset.i + +b.dataset.mv; if (j < 0 || j >= steps.length) return; [steps[+el.dataset.i], steps[j]] = [steps[j], steps[+el.dataset.i]]; renderSteps(); });
+      $("[data-del]", el).onclick = () => { steps.splice(+el.dataset.i, 1); renderSteps(); };
+    });
+    renderStrip();
+  }
+
+  function renderStrip() {
+    const arrow = `<svg class="conn" viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h18M15 1l5 4-5 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>`;
+    $("#strip").innerHTML = steps.length
+      ? steps.map((s, i) => (i ? `<span class="unit">${arrow}<span class="node" data-n="${i}" data-id="${s.id}">${TYPES[s.type].label}<small>${esc(s.url || s.model || "")}</small></span></span>`
+        : `<span class="node" data-n="${i}" data-id="${s.id}">${TYPES[s.type].label}<small>${esc(s.url || s.model || "")}</small></span>`)).join("")
+      : '<p class="empty">The pipeline diagram appears here.</p>';
+  }
+
+  function mark(i, cls, on) {
+    const n = $(`#strip [data-n="${i}"]`);
+    if (n) n.classList.toggle(cls, on);
+  }
+  function clearMarks() { $("#strip").querySelectorAll(".node").forEach(n => n.className = "node"); }
+
+  // ---- run panel ----
+  function renderIdle() {
+    $("#summary").innerHTML = [["Status", '<span class="chip idle">Not run</span>'], ["Duration", "0 ms"], ["Tokens", "0"], ["Cost", "$0.0000"], ["Draft", '<span class="chip idle">none</span>']]
+      .map(([k, v]) => `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+    $("#trace").innerHTML = "";
+    $("#log").innerHTML = '<li class="info"><span class="t"></span><span></span><span class="m">Press Run pipeline.</span></li>';
+  }
+
+  function addLog(kind, step, msg) {
+    const li = document.createElement("li");
+    li.className = kind;
+    li.innerHTML = `<span class="t">${String(Math.round(performance.now() - run.t0)).padStart(5, " ")} ms</span><span>${esc(step)}</span><span class="m">${esc(msg)}</span>`;
+    const log = $("#log");
+    log.appendChild(li);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function renderRun() {
+    const r = run;
+    const status = !r.status ? '<span class="chip warn">Running</span>'
+      : r.status === "published" ? '<span class="chip ok">Published</span>'
+      : r.status === "flagged" ? '<span class="chip warn">Flagged for review</span>'
+      : r.status === "unfinished" ? '<span class="chip idle">Finished, not published</span>'
+      : `<span class="chip bad">Halted</span>`;
+    $("#summary").innerHTML = [["Status", status], ["Duration", Math.round(performance.now() - r.t0) + " ms"], ["Tokens", r.tok.toLocaleString()], ["Cost", usd(r.cost)], ["Draft", r.draft === null ? '<span class="chip idle">none</span>' : r.draft ? '<span class="chip ok">clean</span>' : '<span class="chip bad">defective</span>']]
+      .map(([k, v]) => `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+    const span = Math.max(1, performance.now() - r.t0);
+    $("#trace").innerHTML = r.bars.map(b => `<tr><td>${b.n}</td><td>${esc(b.label)}</td><td class="lane"><span class="seg ${b.kind}" style="left:${(b.start / span) * 100}%;width:${Math.max(1, ((b.end - b.start) / span) * 100)}%" title="${b.title}"></span></td></tr>`).join("");
+  }
+
+  // A number field counts only inside its min and max. Anything else falls back to the last valid value.
+  function readCap(el, fallback) {
+    const v = parseFloat(el.value);
+    const ok = Number.isFinite(v) && v >= +el.min && v <= +el.max;
+    el.value = ok ? v : fallback;
+    return ok ? v : fallback;
+  }
+
+  const sleep = ms => new Promise(res => setTimeout(res, ms / +$("#speed").value));
+  const jitter = v => Math.round(v * (0.85 + Math.random() * 0.3));
+
+  // ---- engine ----
+  async function execute() {
+    const r = run = { t0: performance.now(), tok: 0, cost: 0, draft: null, lastCheck: null, status: null, bars: [], tries: {}, ran: [], trace: "run_" + Math.random().toString(16).slice(2, 10) };
+    $("#run").disabled = true;
+    $("#stop").disabled = false;
+    ["#steps", "#templates", "#palette", ".budget"].forEach(sel => $(sel).classList.add("locked"));
+    // on a phone the run panel sits above the editor, so return to it
+    if (window.innerWidth <= 900) window.scrollTo({ top: 0, behavior: "smooth" });
+    $("#log").innerHTML = "";
+    addLog("info", "run", `trace ${r.trace}`);
+
+    const bar = async (i, kind, what, ms) => {
+      const start = performance.now() - r.t0;
+      await sleep(ms);
+      r.bars.push({ n: i + 1, label: TYPES[steps[i].type].label, kind, start, end: performance.now() - r.t0, title: what });
+      renderRun();
+    };
+    const overBudget = () => {
+      const maxCost = readCap($("#maxCost"), 0.05), maxTokens = readCap($("#maxTokens"), 20000);
+      if (r.tok > maxTokens) return `budget: ${r.tok.toLocaleString()} tokens pass the cap of ${maxTokens.toLocaleString()}`;
+      if (r.cost > maxCost) return `budget: ${usd(r.cost)} passes the cost cap of ${usd(maxCost)}`;
+      return null;
+    };
+
+    let i = 0;
+    while (i < steps.length && !r.status) {
+      if (!steps[i]) break;
+      const s = steps[i], label = `${i + 1} ${TYPES[s.type].label}`;
+      r.ran.push(i);
+      clearMarks();
+      mark(i, "active", true);
+      for (let k = 0; k < i; k++) mark(k, "done", true);
+      renderRun();
+
+      switch (s.type) {
+        case "prompt": {
+          const n = Math.round(words(s.text) * 1.3);
+          r.tok += n;
+          await bar(i, "pass", `${n} tokens`, 40);
+          addLog("info", label, `${n} prompt tokens`);
+          break;
+        }
+        case "fetch": {
+          const ok = Math.random() < s.up;
+          await bar(i, ok ? "pass" : "fail", ok ? `${s.out} tokens` : "source unreachable", jitter(220));
+          if (!ok) { addLog("bad", label, "source unreachable, nothing to pass on"); r.source = false; break; }
+          r.tok += s.out; r.source = true;
+          addLog("ok", label, `${s.out.toLocaleString()} tokens from ${s.url}`);
+          break;
+        }
+        case "llm": {
+          const m = MODELS[s.model];
+          const inTok = r.tok, outTok = jitter(m.out);
+          let done = false;
+          for (let attempt = 1; attempt <= 3 && !done; attempt++) {
+            await sleep(jitter(m.ms));
+            if (Math.random() < s.err) {
+              r.bars.push({ n: i + 1, label: TYPES[s.type].label, kind: "retry", start: performance.now() - r.t0 - m.ms / +$("#speed").value, end: performance.now() - r.t0, title: `service error, attempt ${attempt}` });
+              addLog("warn", label, `service error (attempt ${attempt}), back off ${300 * Math.pow(2, attempt - 1)} ms`);
+              renderRun();
+              if (attempt < 3) await sleep(300 * Math.pow(2, attempt - 1));
+              else { addLog("bad", label, "gave up after 3 attempts"); r.status = "halted"; r.reason = `${label}: model service failed 3 times`; }
+            } else {
+              if (r.status) break; // stopped by the user mid-call
+              done = true;
+              r.bars.push({ n: i + 1, label: TYPES[s.type].label, kind: "pass", start: performance.now() - r.t0 - m.ms / +$("#speed").value, end: performance.now() - r.t0, title: `${s.model} model, ${outTok} tokens` });
+            }
+          }
+          if (!done) break;
+          r.tok += outTok;
+          r.cost += (inTok * m.priceIn + outTok * m.priceOut) / 1e6;
+          r.draft = Math.random() >= Math.min(0.95, m.defect + m.tempEffect * s.temp);
+          r.lastCheck = null;
+          r.draftTok = outTok;
+          addLog("ok", label, `${s.model} model returned ${outTok} tokens, cost ${usd(r.cost)}`);
+          if (!r.draft) addLog("warn", label, "the draft has a defect (the check decides whether it catches it)");
+          break;
+        }
+        case "check": {
+          await bar(i, "pass", "checking", 60);
+          const fails = [];
+          if (s.source && r.source === false) fails.push(RULES.source);
+          ["required", "length", "banned"].forEach(k => {
+            if (!s[k]) return;
+            // the length limit is a measurement, the other rules are judgement calls
+            if (k === "length" && r.draftTok > s.max) fails.push(`${RULES.length} (${r.draftTok} tokens, limit ${s.max})`);
+            else if (r.draft === false ? Math.random() < 0.6 : Math.random() < 0.03) fails.push(RULES[k]);
+          });
+          r.lastCheck = fails.length ? "fail" : "pass";
+          mark(i, "fail", !!fails.length);
+          if (fails.length) addLog("bad", label, "failed: " + fails.join(", "));
+          else addLog("ok", label, `passed${r.draft === null ? " (no draft to check)" : r.draft === false ? " (a defective draft slipped through)" : s.source ? ", source present" : ""}`);
+          break;
+        }
+        case "loop": {
+          await bar(i, "pass", "decide", 30);
+          const target = steps.slice(0, i).map(x => x.type).lastIndexOf("llm");
+          if (r.lastCheck === "fail" && (r.tries[s.id] || 0) < s.tries && target >= 0) {
+            r.tries[s.id] = (r.tries[s.id] || 0) + 1;
+            addLog("warn", label, `repair attempt ${r.tries[s.id]} of ${s.tries}: back to step ${target + 1}`);
+            i = target;
+            continue;
+          }
+          if (r.lastCheck === "fail") addLog("warn", label, target < 0 ? "no model step to repair with, passing on" : s.tries ? "out of repair attempts, passing the failure on" : "repair attempts set to 0, passing the failure on");
+          else addLog("info", label, "nothing to repair");
+          break;
+        }
+        case "gate": {
+          await bar(i, "pass", "evaluate", 30);
+          if (s.rule === "check" && r.lastCheck === "fail") { r.status = "halted"; r.reason = `${label}: the last check failed`; }
+          else if (s.rule === "check" && r.lastCheck === null) { addLog("warn", label, "no check has run before this gate, nothing to judge"); }
+          else if (s.rule === "cost" && r.cost > s.cap) { r.status = "halted"; r.reason = `${label}: cost ${usd(r.cost)} passes the cap ${usd(s.cap)}`; }
+          else if (s.rule === "review") { r.flag = true; addLog("warn", label, "flagged for human review, run continues"); }
+          else addLog("ok", label, "passed");
+          break;
+        }
+        case "output": {
+          await bar(i, r.draft === false ? "fail" : "pass", "emit", 30);
+          break;
+        }
+      }
+
+      const over = r.status ? null : overBudget();
+      if (over) { r.status = "halted"; r.reason = over; }
+      i++;
+    }
+
+    clearMarks();
+    steps.forEach((st, k) => {
+      if (!r.ran.includes(k)) mark(k, "skip", true);
+      else if (r.status === "halted" && k === r.ran[r.ran.length - 1]) mark(k, "fail", true);
+      else mark(k, "done", true);
+    });
+    if (!r.status) {
+      const published = r.ran.some(k => steps[k].type === "output");
+      r.status = !published ? "unfinished" : r.flag ? "flagged" : "published";
+      if (!published) addLog("warn", "run", "finished without a publish step, nothing was published");
+      else if (r.flag) addLog("warn", "run", "finished, flagged for human review");
+      else addLog("ok", "run", r.draft === null ? "finished, no draft was produced" : "finished, draft published");
+      if (published && r.draft === false) addLog("warn", "run", "note: the published draft is defective and no gate stopped it");
+    } else addLog("bad", "run", "halted: " + r.reason);
+    renderRun();
+    run = null;
+    $("#run").disabled = false;
+    $("#stop").disabled = true;
+    ["#steps", "#templates", "#palette", ".budget"].forEach(sel => $(sel).classList.remove("locked"));
+  }
+
+  // ---- wiring ----
+  $("#templates").innerHTML = TEMPLATES.map(([name], i) => `<button data-tpl="${i}">${esc(name)}</button>`).join("");
+  $("#templates").querySelectorAll("button").forEach(b => b.onclick = () => { if (run) return; build(TEMPLATES[+b.dataset.tpl][1]); });
+
+  $("#palette").innerHTML = Object.keys(TYPES).map(t => `<button data-add="${t}">+ ${TYPES[t].label}</button>`).join("");
+  $("#palette").querySelectorAll("button").forEach(b => b.onclick = () => { if (run) return; steps.push(Object.assign({ id: ++uid, type: b.dataset.add }, TYPES[b.dataset.add].make())); renderSteps(); });
+
+  $("#run").onclick = () => { if (steps.length) execute(); else addLogIdle("Add at least one step first."); };
+  function addLogIdle(msg) { $("#log").innerHTML = `<li class="warn"><span class="t"></span><span></span><span class="m">${esc(msg)}</span></li>`; }
+  $("#stop").onclick = () => { if (!run) return; run.status = "halted"; run.reason = "stopped by user"; };
+
+  build(TEMPLATES[0][1]);
+})();
+</script>
+</body>
+</html>

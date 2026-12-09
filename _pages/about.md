@@ -28,7 +28,16 @@ I am a health AI researcher and technology entrepreneur working at the intersect
 vision, machine learning, and non-invasive physiological monitoring, building contactless,
 medical-grade vital-sign sensing from ordinary cameras. I am Co-Founder & CTO of
 [PanopticAI](https://panoptic.ai/), a Hong Kong startup developing camera-based vital-sign
-monitoring (software as a medical device). I have also lectured part-time at HKUST.
+monitoring (software as a medical device).
+
+## At a glance
+
+| Area        | Credential                                                                |
+| ----------- | ------------------------------------------------------------------------- |
+| Regulatory  | Two FDA 510(k) clearances.                                                |
+| Funding     | Principal Investigator of an HK$19M RAISe+ grant.                         |
+| Teaching    | Part-time Lecturer at HKUST; teaching scores of 4.2 and 4.56.             |
+| Supervision | Co-supervisor of a PhD student at DT4Health, King's College London (KCL). |
 
 My work spans deep-learning infrared thermography for fever screening, remote
 photoplethysmography (rPPG) for heart rate, heart-rate variability, blood oxygen, and blood
