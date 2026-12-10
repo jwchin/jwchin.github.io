@@ -1,0 +1,146 @@
+/* publications list: the same quiet, hairline-ruled look as the about page (the markup itself comes from the publications gem) */
+.publications {
+  max-width: 920px;
+  margin: 0 auto;
+}
+.publications h2.bibliography {
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: 1.7rem 0 0.4rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.4);
+}
+.publications ol.bibliography {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.publications ol.bibliography > li {
+  padding: 18px 6px;
+  margin: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.28);
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+.publications ol.bibliography > li:last-child {
+  border-bottom: 0;
+}
+.publications ol.bibliography > li:hover {
+  background: rgba(128, 128, 128, 0.07);
+}
+.publications .row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 4px 22px;
+  margin: 0;
+}
+.publications .abbr,
+.publications .row > [class*="col-sm-8"] {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+.publications abbr.badge {
+  display: block;
+  background: transparent !important;
+  border: 1px solid rgba(128, 128, 128, 0.55);
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  padding: 4px 2px;
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.publications abbr.badge a {
+  color: inherit;
+  text-decoration: none;
+}
+.publications abbr.badge:hover {
+  border-color: currentColor;
+}
+.publications .title {
+  font-size: 1.12rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.publications .author {
+  color: rgba(128, 128, 128, 0.95);
+  font-size: 0.9rem;
+  margin-top: 5px;
+}
+.publications .author em {
+  font-style: normal;
+  font-weight: 700;
+  color: inherit;
+}
+.publications .periodical {
+  color: rgba(128, 128, 128, 0.95);
+  font-size: 0.88rem;
+  margin-top: 2px;
+}
+.publications .periodical:empty {
+  display: none;
+}
+.publications .links {
+  margin-top: 9px;
+  display: flex;
+  gap: 8px;
+}
+.publications .links .btn {
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 999px;
+  box-shadow: none;
+  color: inherit;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 12px;
+  line-height: 1.5;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.publications .links .btn:hover {
+  background: rgba(128, 128, 128, 0.12);
+  border-color: currentColor;
+}
+@media (max-width: 576px) {
+  .publications .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .publications abbr.badge {
+    display: inline-block;
+    margin-top: 0;
+    padding: 3px 10px;
+  }
+}
+
+/* theme leftovers: badges assume white text on a filled colour, year headings are pale and right-aligned.
+   These selectors are longer than the theme's on purpose: the theme marks the badge colour !important. */
+.publications ol.bibliography > li .abbr abbr.badge,
+.publications ol.bibliography > li .abbr abbr.badge a {
+  color: inherit !important;
+}
+.publications ol.bibliography > li .abbr abbr.badge {
+  margin-bottom: 0;
+}
+.publications ol.bibliography > li .author > em {
+  border-bottom: 0;
+}
+.publications h2.bibliography {
+  color: inherit !important;
+  text-align: left;
+  font-family: "Roboto Slab", "Roboto", sans-serif;
+}

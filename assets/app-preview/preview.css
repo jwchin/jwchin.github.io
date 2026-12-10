@@ -1,0 +1,277 @@
+/* Device preview bar for the apps under apps/. Loaded by assets/app-preview/preview.js.
+   The bar floats at the top of the full page and pushes the page content down by the same height. */
+
+html.device-bar body {
+  padding-top: 64px;
+}
+/* the back-to-projects chip every app carries, fixed at the top left.
+   In a device view the stage covers the page, so the chip rises above it and sits level with the bar. */
+One place in every view: top left, level with the bar, on top of a device stage. */
+html.device-bar body > a[href="../../projects/"] {
+  top: 10px !important;
+}
+html.device-bar.pv-on body > a[href="../../projects/"] {
+  z-index: 10002 !important;
+  visibility: visible !important;
+}
+
+.pv-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10001;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 251, 241, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(74, 50, 38, 0.14);
+  border-radius: 999px;
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  font:
+    600 13px/1 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+.pv-bar button {
+  font: inherit;
+  color: #555;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  padding: 9px 15px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.pv-bar button:hover {
+  background: rgba(181, 83, 60, 0.09);
+  color: #222;
+}
+.pv-bar button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #c9664b, #a8482f);
+  color: #fff;
+  box-shadow:
+    0 2px 6px rgba(168, 72, 47, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.pv-bar button:focus-visible {
+  outline: 3px solid #d9a441;
+  outline-offset: 1px;
+}
+.pv-bar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* the stage covers the app while a device is shown */
+.pv-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: auto;
+  background: linear-gradient(180deg, #f3ede2 0%, #e7dfd1 100%);
+  display: grid;
+  place-items: center;
+  padding: 76px 24px 84px;
+}
+html.device-bar.pv-on body > :not(.pv-stage):not(.pv-bar):not(a[href="../../projects/"]):not(script) {
+  visibility: hidden;
+}
+
+/* ---------- device frames ---------- */
+/* the slot reserves the scaled size; the device inside is scaled from its top left corner */
+.pv-slot {
+  position: relative;
+  flex: none;
+}
+.pv-device {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  width: 430px;
+  height: 902px;
+  border-radius: 64px;
+  will-change: transform;
+  background: linear-gradient(145deg, #5b5d61 0%, #23252a 38%, #3a3d42 62%, #1a1b1f 100%);
+  padding: 14px;
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.22) inset,
+    0 0 0 2px #0e0f12,
+    0 40px 80px rgba(40, 28, 20, 0.38),
+    0 12px 28px rgba(40, 28, 20, 0.28);
+}
+/* clip-path clips the iframe's own composited layer as well: border-radius with overflow alone let the page spill out of the frame */
+.pv-screen {
+  position: relative;
+  width: 402px;
+  height: 874px;
+  border-radius: 50px;
+  overflow: hidden;
+  background: #000;
+  clip-path: inset(0 round 50px);
+}
+.pv-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* side buttons */
+.pv-device::before,
+.pv-device::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8a8d93, #2c2e33);
+}
+.pv-device::before {
+  top: 210px;
+  height: 92px;
+} /* power */
+.pv-device::after {
+  top: 150px;
+  height: 44px;
+} /* camera control */
+.pv-device .pv-vol {
+  position: absolute;
+  left: -3px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8a8d93, #2c2e33);
+}
+.pv-device .pv-vol.up {
+  top: 176px;
+  height: 58px;
+}
+.pv-device .pv-vol.dn {
+  top: 244px;
+  height: 58px;
+}
+.pv-device .pv-act {
+  top: 116px;
+  height: 36px;
+}
+
+/* Dynamic Island: dark glass with the camera and sensor */
+.pv-island {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 37px;
+  border-radius: 20px;
+  background: radial-gradient(120% 140% at 30% 20%, #1d1f24 0%, #050507 60%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.pv-island::before {
+  content: "";
+  position: absolute;
+  right: 13px;
+  top: 9px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #2f4a6b 0%, #0c1524 38%, #02040a 70%);
+}
+.pv-island::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #101418 60%, #000 100%);
+}
+
+/* iPad Pro in landscape: thin uniform bezel, camera on the top edge.
+   Every preview class carries the pv- prefix: the calculator has its own .pad class, and a bare .pad here
+   once squeezed the tablet frame to 380px wide and pushed the page out of it. */
+.pv-device.pv-pad {
+  width: 1420px;
+  height: 1076px;
+  border-radius: 44px;
+  padding: 22px;
+  background: linear-gradient(145deg, #6a6c70 0%, #2a2c31 40%, #45484d 64%, #1c1d21 100%);
+}
+.pv-device.pv-pad .pv-screen {
+  width: 1376px;
+  height: 1032px;
+  border-radius: 22px;
+  clip-path: inset(0 round 22px);
+}
+.pv-device.pv-pad::before {
+  top: 120px;
+  bottom: auto;
+  left: auto;
+  right: -2px;
+  width: 2px;
+  height: 44px;
+}
+.pv-device.pv-pad::after,
+.pv-device.pv-pad .pv-vol,
+.pv-device.pv-pad .pv-act {
+  display: none;
+}
+.pv-device.pv-pad .pv-island {
+  width: 12px;
+  height: 12px;
+  left: 50%;
+  right: auto;
+  top: 5px;
+  transform: translateX(-50%);
+}
+.pv-device.pv-pad .pv-island::before,
+.pv-device.pv-pad .pv-island::after {
+  display: none;
+}
+
+.pv-cap {
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    600 12px/1 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #8b7355;
+  letter-spacing: 0.04em;
+}
+
+/* inside a device frame the app's own Projects chip is hidden: the one on the host page works, this one would load the site into the frame */
+html.pv-inside body > a[href="../../projects/"] {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .pv-bar {
+    display: none;
+  }
+}

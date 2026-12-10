@@ -3,15 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculator with a memory — MVP mock-up (presentation · unicorn theme · iPhone)</title>
-<!-- Presentation edition — nick's version, 2026-11-23. Polished counterpart of
-     ../calculator-with-a-memory.html, shown in an iPhone frame. Same unicorn theme
-     (DESIGN-CALCULATOR.md): pastel rainbow, cloud-and-sparkle background, original inline-SVG
-     mascot "Sparkle" hugging a mini calculator; the mascot only says what the app actually did.
-     Features: big-button sums (+ − ×, whole numbers) with every = landing in the past-sums
-     memory, and one-tap reuse of a past answer. Still a MOCK: in-memory store, deterministic,
-     offline, opens straight from the file. NOT canonical until the build-course-proposal is
-     accepted. -->
+<title>Calculator with a memory · a friendly pocket calculator demo</title>
+<script>/* the toggle bar class is set before first paint, so the 64px it adds does not shift the page */if(self===top&&!matchMedia('(hover: none) and (pointer: coarse)').matches)document.documentElement.classList.add('device-bar');</script>
+<link rel="stylesheet" href="../../assets/app-preview/preview.css?v=5">
+<script src="../../assets/app-preview/preview.js?v=5" defer></script>
+<!-- Calculator with a memory, a single-file demo web app in the build labs section of this
+     site. A friendly pocket calculator with a past-sums memory: every = lands in the list
+     below the pad, any past answer can be reused as the next number, and the unicorn mascot
+     Sparkle only says what the app actually did. Reworked 2026-12-10 after research on what
+     people complain about in calculator apps. 1: a typo used to cost the whole sum, so there
+     is now a backspace key and full desktop keyboard support. 2: the pad used to be
+     whole numbers only with a seven digit typing cap, so it now has division, decimals,
+     sign change and a % key (iPhone percent rules), with divide-by-zero and overflow
+     handling. 3: the memory used to open with three invented sums and a fake 9:41 clock, so
+     it now starts empty, stamps real times, and rows can be removed or cleared. The mock
+     iPhone bezel is gone: the shared device preview bar supplies the device frames now, and
+     the app itself is a frameless responsive page. Kept from the original: the unicorn
+     palette, the rainbow = key, the honest "not magic, just rules" strip and the
+     "made in the build labs" footer. Convention: immediate execution, like a pocket
+     calculator, each step runs as you tap, left to right. Same-day follow-up, also
+     2026-12-10: a tablet breakpoint gives iPad Pro a proper two-column layout, calculator
+     and display beside the memory tape, with bigger keys and type; phones keep the single
+     column, and desktop windows (16:10 or wider) keep the narrow column they had. Still a
+     DEMO: the memory lives on this page only, nothing is stored or sent anywhere, it resets
+     on reload, and the page makes no network requests. -->
 <style>
   :root{
     --pink-bg:#FFE9F4; --panel:#FFF7FB;
@@ -22,205 +37,440 @@
     --rainbow:linear-gradient(135deg,#FF9EC0,#FFB86B,#FFE07A,#9BE3B0,#8CD8F0,#A9A4F5);
   }
   *{box-sizing:border-box}
-  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
-    font-family:'Baloo 2','Comic Sans MS','Chalkboard SE',Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
-    background:#fff}
+  body{margin:0; min-height:100vh; color:var(--ink);
+    font-family:ui-rounded,'Baloo 2','Comic Sans MS','Chalkboard SE',ui-sans-serif,system-ui,'Segoe UI',Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,#FFF2F9 0%,#F4EEFC 100%)}
 
-  /* ---- iPhone frame ---- */
-  .device{width:min(400px,96vw); background:#101014; border-radius:58px; padding:11px; position:relative;
-    box-shadow:0 30px 70px rgba(74,53,80,.35), 0 4px 14px rgba(74,53,80,.22), inset 0 0 0 2.5px #33333c}
-  .screen{background:var(--pink-bg); border-radius:47px; overflow:hidden; height:min(780px,86vh); display:flex; flex-direction:column; position:relative}
-  .sbar{flex:none; height:48px; position:relative; display:flex; align-items:center; justify-content:space-between;
-    padding:14px 26px 0; color:var(--ink)}
-  .sbar .time{font-size:14px; font-weight:800; letter-spacing:.02em}
-  .sbar .island{position:absolute; left:50%; top:11px; transform:translateX(-50%); width:98px; height:27px; border-radius:15px; background:#0b0b0e}
-  .sbar svg{display:block}
-  .content{flex:1; overflow-y:auto; padding:2px 14px 10px; scrollbar-width:none}
-  .content::-webkit-scrollbar{display:none}
-  .hbar{flex:none; height:22px; display:grid; place-items:center}
-  .hbar i{width:118px; height:5px; border-radius:3px; background:rgba(74,53,80,.3)}
-  .navbar{flex:none; text-align:center; padding:2px 16px 8px}
-  .navbar h1{margin:0; font-size:17px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
-  .caption{max-width:420px; margin:16px auto 0; text-align:center; font-size:12px; color:#7d6f88; line-height:1.5}
+  main{max-width:480px; margin:0 auto; padding:52px 14px 34px; display:flex; flex-direction:column; gap:14px}
+  .apphead{text-align:center; margin-bottom:2px}
+  .apphead h1{margin:0; font-size:21px; font-weight:800; letter-spacing:-.01em}
+  .apphead .tagline{margin:3px 0 0; font-size:13px; color:var(--muted); font-weight:600}
 
-  .stage{background:var(--panel); border:1.5px solid var(--line); border-radius:22px;
-    padding:14px 14px 18px; box-shadow:0 3px 10px rgba(232,106,138,.14); text-align:center; position:relative}
-  .sparkle{position:absolute; color:var(--lavender); opacity:.5; font-size:13px; animation:twinkle 2s ease-in-out infinite; pointer-events:none}
-  .sparkle.s2{font-size:10px; color:#F5A7C6; animation-delay:.7s}
-  .sparkle.s3{font-size:12px; color:var(--babyblue); animation-delay:1.2s}
-  @keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.7}}
-  @media (prefers-reduced-motion:reduce){.sparkle{animation:none}}
-  .stage h2{margin:0 0 1px; font-size:16px}
-  .sub{margin:0 0 10px; font-size:12.5px; color:var(--muted)}
+  .card{background:var(--panel); border:1.5px solid var(--line); border-radius:24px;
+    box-shadow:0 4px 14px rgba(232,106,138,.13); position:relative}
+  .calc{padding:16px 14px 18px}
+  .sparkle{position:absolute; width:14px; height:14px; opacity:.55; animation:twinkle 2.4s ease-in-out infinite; pointer-events:none}
+  .sparkle.s2{width:10px; height:10px; animation-delay:.8s}
+  .sparkle.s3{width:12px; height:12px; animation-delay:1.5s}
+  @keyframes twinkle{0%,100%{opacity:.2; transform:scale(.9)}50%{opacity:.7; transform:scale(1.05)}}
 
-  /* mascot + bubble */
-  .mascotrow{display:flex; gap:8px; align-items:flex-end; max-width:330px; margin:0 auto 10px; text-align:left}
-  .uni{width:76px; flex:none; mix-blend-mode:multiply}
-  .bubble{position:relative; flex:1; background:#EAF6FF; border:1.5px solid var(--babyblue); border-radius:14px; padding:7px 11px; font-size:13.5px; font-weight:700; color:var(--ink)}
-  .bubble::after{content:''; position:absolute; left:-8px; bottom:13px; border:8px solid transparent; border-right-color:var(--babyblue); border-left:0}
+  /* mascot + speech bubble */
+  .mascotrow{display:flex; gap:9px; align-items:flex-end; max-width:360px; margin:0 auto 12px; text-align:left}
+  .uni{width:64px; height:auto; flex:none}
+  .bubble{position:relative; flex:1; background:#EAF6FF; border:1.5px solid var(--babyblue);
+    border-radius:14px; padding:8px 12px; font-size:13px; font-weight:700; line-height:1.4; min-height:38px}
+  .bubble::after{content:''; position:absolute; left:-8px; bottom:12px; border:8px solid transparent;
+    border-right-color:var(--babyblue); border-left:0}
 
-  .display{background:#fff; border:1.5px solid var(--lavender); border-radius:16px; padding:8px 14px 10px; text-align:right; margin-bottom:10px;
+  /* display */
+  .display{background:#fff; border:1.5px solid var(--lavender); border-radius:16px;
+    padding:8px 14px 10px; text-align:right; margin:0 auto; max-width:380px;
     box-shadow:0 2px 6px rgba(124,102,189,.12)}
-  .display .expr{font-size:13px; color:var(--lavender-deep); min-height:17px; font-family:ui-monospace,Menlo,Consolas,monospace}
-  .display .num{font-size:clamp(30px,8vw,38px); font-weight:800; font-family:ui-monospace,Menlo,Consolas,monospace; word-break:break-all}
+  .display .expr{font-size:13px; color:var(--lavender-deep); min-height:17px; font-family:ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; overflow:hidden}
+  .display .num{font-size:clamp(28px,9vw,38px); font-weight:800; font-family:ui-monospace,Menlo,Consolas,monospace; word-break:break-all; transition:font-size .12s ease}
+  .display .num.small{font-size:clamp(22px,7vw,30px)}
+  .display .num.tiny{font-size:clamp(18px,6vw,24px)}
+  .display.error{border-color:var(--danger)}
+  .display.error .num{color:var(--danger)}
 
-  .pad{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:320px; margin:0 auto}
-  .pad button{font:inherit; font-size:20px; font-weight:800; color:var(--ink); background:#fff;
-    border:2px solid var(--line); border-radius:16px; padding:12px 0; cursor:pointer;
-    box-shadow:0 3px 8px rgba(232,106,138,.14)}
+  /* keypad */
+  .pad{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:380px; margin:12px auto 0}
+  .pad button{font:inherit; font-size:22px; font-weight:800; color:var(--ink); background:#fff;
+    border:2px solid var(--line); border-radius:18px; height:60px; padding:0; cursor:pointer;
+    box-shadow:0 3px 8px rgba(232,106,138,.14), inset 0 1px 0 rgba(255,255,255,.8);
+    display:grid; place-items:center; transition:background .12s ease, transform .06s ease}
   .pad button:hover{background:#FFF0F8}
-  .pad button:active{transform:scale(.94)}
-  .pad .op{background:var(--lavender); border-color:var(--lavender); color:#fff}
-  .pad .op:hover{background:var(--lavender-deep)}
-  .pad .eq{background:var(--rainbow); border:2px solid #fff; color:var(--ink); grid-column:span 2; font-size:22px;
-    box-shadow:0 3px 8px rgba(232,106,138,.22)}
-  .pad .clr{background:#FDE3EA; border-color:#F5C3D2; color:var(--danger)}
+  .pad button:active, .pad button.pressed{transform:scale(.93)}
+  .pad button:focus-visible{outline:3px solid var(--lavender); outline-offset:1px}
+  .pad .op{background:linear-gradient(180deg,#CBB6F4,#A98BE6); border-color:#A98BE6; color:#fff;
+    font-size:24px; box-shadow:0 3px 8px rgba(124,102,189,.28), inset 0 1px 0 rgba(255,255,255,.45)}
+  .pad .op:hover{background:linear-gradient(180deg,#BDA4EE,#9C77DF)}
+  .pad .fn{background:linear-gradient(180deg,#F6EFFD,#EBDFF8); border-color:#E3D3F5; color:var(--lavender-deep)}
+  .pad .fn:hover{background:linear-gradient(180deg,#F0E5FB,#E2D2F4)}
+  .pad .clr{background:linear-gradient(180deg,#FDE3EA,#FBD1DE); border-color:#F5C3D2; color:var(--danger)}
+  .pad .clr:hover{background:linear-gradient(180deg,#FBD6E0,#F8C3D3)}
+  .pad .eq{background:var(--rainbow); border:2px solid #fff; color:var(--ink); font-size:24px;
+    box-shadow:0 4px 10px rgba(232,106,138,.3), inset 0 1px 0 rgba(255,255,255,.6)}
+  .pad .eq:hover{background:var(--rainbow); filter:brightness(1.04)}
+  .pad svg{display:block}
 
-  .notai{margin-top:12px; font-size:11.5px; color:var(--muted); background:#fff;
-    border:1.5px dashed var(--lavender); border-radius:14px; padding:7px 11px}
-  .notai b{color:var(--lavender-deep)}
+  /* how it works strip */
+  .rules{font-size:11.5px; color:var(--muted); background:#fff; border:1.5px dashed #E3D3F5;
+    border-radius:14px; padding:8px 12px; margin:12px auto 0; max-width:380px; line-height:1.55; text-align:left}
+  .rules b{color:var(--lavender-deep)}
 
-  /* past sums — the memory */
-  .memhead{display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--lavender-deep);
-    background:var(--mint); border-radius:99px; padding:4px 13px; margin:14px 0 8px}
-  .memlist{display:flex; flex-direction:column; gap:6px}
+  /* the memory */
+  .mem{padding:14px 14px 12px}
+  .memhead-row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .memhead{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--lavender-deep); background:var(--mint); border-radius:99px; padding:4px 13px}
+  .memclr{font:inherit; font-size:11px; font-weight:800; color:var(--danger); background:#fff;
+    border:1.5px solid #F5C3D2; border-radius:99px; padding:3px 11px; cursor:pointer}
+  .memclr:hover{background:#FDE9EF}
+  .memlist{display:flex; flex-direction:column; gap:6px; margin-top:10px}
   .memrow{display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
     border-radius:12px; padding:7px 8px 7px 12px}
-  .memrow .sum{flex:1; text-align:left; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--ink)}
   .memrow.new{animation:rowin .5s ease}
   @keyframes rowin{0%{background:#EAF6FF}100%{background:#fff}}
-  @media (prefers-reduced-motion:reduce){.memrow.new{animation:none}}
-  .storecount{font-size:10.5px; color:var(--muted); margin-top:6px}
-  .reuse{font:inherit; font-size:10.5px; font-weight:700; color:var(--ink); background:var(--mint);
-    border:1.5px solid #8FCDB4; border-radius:99px; padding:3px 9px; cursor:pointer; white-space:nowrap}
-  .reuse:hover{background:#9BDFC6}
+  .memrow .sumwrap{flex:1; min-width:0; text-align:left}
+  .memrow .sum{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; font-weight:700; overflow-wrap:anywhere}
+  .memrow .time{font-size:10.5px; color:var(--muted)}
+  .memempty{font-size:12.5px; color:var(--muted); background:#fff; border:1.5px dashed var(--line);
+    border-radius:12px; padding:12px; margin-top:10px; text-align:center}
+  .reuse{font:inherit; font-size:10.5px; font-weight:800; color:var(--ink); white-space:nowrap;
+    background:linear-gradient(180deg,#A9E4CC,#7CCBAA); border:1.5px solid #6FBF9F; border-radius:99px;
+    padding:4px 11px; cursor:pointer; box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .reuse:hover{background:linear-gradient(180deg,#98DEC0,#6EC2A0)}
+  .del{font:inherit; background:#fff; border:1.5px solid var(--line); border-radius:99px; width:26px; height:26px;
+    padding:0; cursor:pointer; display:grid; place-items:center; flex:none}
+  .del:hover{border-color:#F5C3D2; background:#FDF0F4}
+  .storecount{font-size:10.5px; color:var(--muted); margin:8px 0 0}
+  .memhonest{font-size:11px; color:var(--muted); background:#fff; border:1.5px dashed var(--mint);
+    border-radius:12px; padding:7px 11px; margin:8px 0 0; line-height:1.5; text-align:left}
+
+  .caption{text-align:center; font-size:12px; color:#7d6f88; line-height:1.6; margin:2px 0 0}
+
+  @media (min-width:720px){
+    .pad button{height:64px}
+  }
+
+  /* ---- wide layout: from small tablets up, the calculator and the memory tape sit side by side.
+     Phones stay single column. ---- */
+  @media (min-width:900px){
+    main{max-width:1020px; padding:64px 24px 40px; display:grid;
+      grid-template-columns:minmax(0,11fr) minmax(0,9fr); gap:20px; align-items:stretch}
+    .apphead{grid-column:1/-1; margin-bottom:0}
+    .apphead h1{font-size:26px}
+    .apphead .tagline{font-size:15px}
+    .caption{grid-column:1/-1}
+    .calc,.mem{padding:24px; display:flex; flex-direction:column}
+    .sparkle.s3{bottom:18px; right:28px; left:auto}
+    /* no auto margins here: in a flex column they shrink children to fit-content */
+    .mascotrow{max-width:none; margin:0 0 16px}
+    .uni{width:78px}
+    .bubble{font-size:15px; padding:10px 14px}
+    .display{max-width:none; margin:0; padding:12px 20px 16px; border-radius:20px}
+    .display .expr{font-size:15px; min-height:19px}
+    .display .num{font-size:56px}
+    .display .num.small{font-size:42px}
+    .display .num.tiny{font-size:30px}
+    .pad{max-width:none; margin:16px 0 0; gap:12px}
+    .pad button{height:76px; font-size:26px; border-radius:20px}
+    .pad .op,.pad .eq{font-size:28px}
+    .rules{max-width:none; margin:16px 0 0; font-size:12.5px; line-height:1.6; padding:10px 14px}
+    .memhead{font-size:12px}
+    .memlist{flex:1; gap:8px; margin-top:12px}
+    .memrow{padding:11px 10px 11px 14px; border-radius:14px}
+    .memrow .sum{font-size:15px}
+    .memrow .time{font-size:11.5px}
+    .reuse{font-size:11.5px; padding:5px 13px}
+    .del{width:30px; height:30px}
+    .memempty{font-size:13.5px; padding:18px; flex:1; display:grid; place-items:center}
+    .storecount{font-size:11.5px; margin:10px 0 0}
+    .memhonest{font-size:11.5px; margin:12px 0 0}
+  }
+  /* short or wide screens (iPad landscape, a laptop window): tighter so the whole app fits one screen */
+  @media (min-width:900px) and (max-aspect-ratio:3/2), (min-width:900px) and (max-height:860px){
+    main{padding:48px 24px 24px; gap:16px}
+    .mascotrow{margin-bottom:10px}
+    .uni{width:60px}
+    .bubble{font-size:14px; padding:8px 12px}
+    .display{padding:10px 18px 12px}
+    .display .num{font-size:46px}
+    .display .num.small{font-size:36px}
+    .display .num.tiny{font-size:26px}
+    .pad{gap:10px; margin-top:14px}
+    .pad button{height:72px}
+    .rules{margin-top:14px; font-size:12px; line-height:1.5; padding:9px 12px}
+  }
+  @media (max-width:360px){
+    .pad{gap:8px}
+    .pad button{font-size:20px; height:56px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sparkle{animation:none}
+    .memrow.new{animation:none}
+    .pad button, .display .num{transition:none}
+  }
 </style>
 </head>
 <body>
 <a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
 
-  <div class="device">
-    <div class="screen">
-      <div class="sbar">
-        <span class="time">9:41</span>
-        <span class="island"></span>
-        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
-          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
-          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
-          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
-          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
-          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
-        </svg>
-      </div>
-      <div class="navbar"><h1>Calculator with a memory</h1></div>
-      <div class="content">
-        <div class="stage">
-          <span class="sparkle" style="top:8px;left:14px">✦</span>
-          <span class="sparkle s2" style="top:40px;right:18px">✦</span>
-          <span class="sparkle s3" style="bottom:56px;left:20px">✦</span>
-          <h2>Do a sum</h2>
-          <p class="sub">Every <b>=</b> lands in the memory below.</p>
+<!-- shared gradient defs for the shaded icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-uni" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9B6F2"/><stop offset="1" stop-color="#8F76CF"/>
+    </linearGradient>
+    <linearGradient id="g-rose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5A7C6"/><stop offset="1" stop-color="#E86A8A"/>
+    </linearGradient>
+    <linearGradient id="g-spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE07A"/><stop offset=".5" stop-color="#F5A7C6"/><stop offset="1" stop-color="#A9A4F5"/>
+    </linearGradient>
+  </defs>
+</svg>
 
-          <div class="mascotrow">
-            <!-- Sparkle, the mascot, generated with the text-to-image skill (original image, generic kawaii unicorn style) -->
-            <img class="uni" src="unicorn-calculator.png" alt="">
-            <div class="bubble" id="say">Pick a number! ✦</div>
-          </div>
+<main>
+  <header class="apphead">
+    <h1>Calculator with a memory</h1>
+    <p class="tagline">Do a sum, tap =, and it lands in the memory below.</p>
+  </header>
 
-          <div class="display"><div class="expr" id="expr">&nbsp;</div><div class="num" id="num">0</div></div>
-          <div class="pad" id="pad">
-            <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button><button class="op" data-op="+" data-sym="+">+</button>
-            <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button><button class="op" data-op="-" data-sym="−">−</button>
-            <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button><button class="op" data-op="*" data-sym="×">×</button>
-            <button class="clr" data-c>C</button><button data-d="0">0</button><button class="eq" data-eq>=</button>
-          </div>
-          <div class="notai"><b>Not magic — rules! ✦</b> Every button does the <b>same thing every time</b> —
-          that is why it never gets 7 × 8 wrong.</div>
-          <div id="storehere"></div>
-        </div>
-      </div>
-      <div class="hbar"><i></i></div>
+  <section class="card calc" aria-label="Calculator">
+    <svg class="sparkle" style="top:10px;left:16px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 5 2.4 7.4 8 8-5.6.6-7.4 3-8 8-.6-5-2.4-7.4-8-8 5.6-.6 7.4-3 8-8z" fill="url(#g-spark)"/></svg>
+    <svg class="sparkle s2" style="top:34px;right:20px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 5 2.4 7.4 8 8-5.6.6-7.4 3-8 8-.6-5-2.4-7.4-8-8 5.6-.6 7.4-3 8-8z" fill="url(#g-spark)"/></svg>
+    <svg class="sparkle s3" style="bottom:120px;left:22px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 5 2.4 7.4 8 8-5.6.6-7.4 3-8 8-.6-5-2.4-7.4-8-8 5.6-.6 7.4-3 8-8z" fill="url(#g-spark)"/></svg>
+
+    <div class="mascotrow">
+      <!-- Sparkle, the mascot, generated with the text-to-image skill (original image, generic kawaii unicorn style) -->
+      <img class="uni" src="unicorn-calculator.webp" width="256" height="256" decoding="async" alt="Sparkle the unicorn, the calculator mascot">
+      <div class="bubble" id="say" role="status" aria-live="polite">Pick a number to begin.</div>
     </div>
-  </div>
-  <p class="caption">Calculator with a memory · MVP mock-up — made in the build labs ✦ unicorn theme<br>
-  sums live in memory (reset on reload) · + − × on whole numbers · works offline</p>
+
+    <div class="display" id="display">
+      <div class="expr" id="expr">&nbsp;</div>
+      <div class="num" id="num">0</div>
+    </div>
+
+    <div class="pad" id="pad">
+      <button class="fn clr" data-c aria-label="Clear everything">C</button>
+      <button class="fn" data-back aria-label="Delete the last digit">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8.2 4.5h11.3A2.5 2.5 0 0 1 22 7v10a2.5 2.5 0 0 1-2.5 2.5H8.2a2.4 2.4 0 0 1-1.8-.8l-4.6-5.4a1.8 1.8 0 0 1 0-2.6l4.6-5.4a2.4 2.4 0 0 1 1.8-.8z" fill="url(#g-uni)"/>
+          <path d="M11 9l6 6M17 9l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+      <button class="fn" data-pct aria-label="Percent">%</button>
+      <button class="op" data-op="/" data-sym="÷">÷</button>
+      <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+      <button class="op" data-op="*" data-sym="×">×</button>
+      <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+      <button class="op" data-op="-" data-sym="−">−</button>
+      <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+      <button class="op" data-op="+" data-sym="+">+</button>
+      <button class="fn" data-sign aria-label="Change sign">±</button>
+      <button data-d="0">0</button>
+      <button data-dot>.</button>
+      <button class="eq" data-eq>=</button>
+    </div>
+
+    <p class="rules"><b>Not magic, just rules.</b> Every button does the same thing every time, so 7 × 8 is always 56.
+    It works like a pocket calculator: each step runs as you tap, left to right, so 2 + 3 × 4 gives 20, not 14.
+    The % key follows the iPhone rules: 200 + 10% gives 220, and 200 × 10% gives 20.</p>
+  </section>
+
+  <section class="card mem" aria-label="Memory of past sums">
+    <div class="memhead-row">
+      <span class="memhead">Memory · this page only</span>
+      <button class="memclr" id="memclr" hidden>Clear memory</button>
+    </div>
+    <div class="memlist" id="memlist"></div>
+    <p class="storecount" id="memcount"></p>
+    <p class="memhonest">The memory lives on this page only: nothing is saved, nothing is sent anywhere, and reloading starts fresh.</p>
+  </section>
+
+  <footer class="caption">Calculator with a memory · made in the build labs · unicorn theme<br>
+  works offline · nothing is stored · sums reset on reload</footer>
+</main>
 
 <script>
 'use strict';
 const numEl=document.getElementById('num');
 const exprEl=document.getElementById('expr');
-const storeHost=document.getElementById('storehere');
+const dispEl=document.getElementById('display');
+const padEl=document.getElementById('pad');
+const listEl=document.getElementById('memlist');
+const countEl=document.getElementById('memcount');
+const clrEl=document.getElementById('memclr');
 const sayEl=document.getElementById('say');
 const setSay=t=>{sayEl.textContent=t};
+const SYM={'+':'+','-':'−','*':'×','/':'÷'};
 
-/* past sums — the memory */
+/* ---------- formatting: 10 significant digits kills float fuzz (0.1 + 0.2 gives 0.3) ---------- */
+function fmt(n){
+  if(!isFinite(n)) return null;
+  return String(Number(n.toPrecision(10)));
+}
+function apply(a,o,b){
+  let r;
+  if(o==='+') r=a+b;
+  else if(o==='-') r=a-b;
+  else if(o==='*') r=a*b;
+  else{ if(b===0) return {err:'div0'}; r=a/b; }
+  if(!isFinite(r)) return {err:'big'};
+  return {v:Number(r.toPrecision(10))};
+}
+
+/* ---------- the memory: past sums, this page only ---------- */
 const past=[]; let pastSeq=0;
+function timeNow(){
+  return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'}).format(new Date());
+}
 function renderStore(){
-  storeHost.innerHTML=`<div class="memhead">✦ past sums — the memory</div>
-    <div class="memlist">
-    ${past.map(r=>`<div class="memrow${r.seq===pastSeq?' new':''}"><span class="sum">${r.text}</span><button class="reuse" data-use="${r.result}">use this answer ✦</button></div>`).join('')}
-    </div><div class="storecount">${past.length} sums in the memory</div>`;
+  clrEl.hidden=past.length===0;
+  if(!past.length){
+    listEl.innerHTML='<div class="memempty">No sums yet. Tap = and your first sum lands here.</div>';
+  }else{
+    listEl.innerHTML=past.map(r=>
+      `<div class="memrow${r.seq===pastSeq?' new':''}"><span class="sumwrap"><span class="sum">${r.text}</span><br><span class="time">${r.time}</span></span>`+
+      `<button class="reuse" data-use="${r.result}">Use answer</button>`+
+      `<button class="del" data-del="${r.seq}" aria-label="Remove this sum">`+
+      `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="url(#g-rose)"/><path d="M7 7l6 6M13 7l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button></div>`
+    ).join('');
+  }
+  countEl.textContent=past.length?`${past.length} ${past.length===1?'sum':'sums'} in the memory`:'';
 }
+clrEl.addEventListener('click',()=>{
+  past.length=0; pastSeq=0; renderStore();
+  setSay('Memory cleared. Fresh start.');
+});
 
-/* calculator state: cur = what is on screen; prev+op = the waiting first number */
-let cur='0', prev=null, op=null, justEq=false;
+/* ---------- calculator state: cur is on screen, prev + op are the waiting first number ---------- */
+let cur='0', prev=null, op=null, justEq=false, error=false, lastOp=null, lastB=null;
 
+function fitNum(){
+  const s=numEl.textContent;
+  numEl.classList.toggle('small',s.length>9&&s.length<=12);
+  numEl.classList.toggle('tiny',s.length>12);
+}
 function show(){
-  numEl.textContent=cur;
-  exprEl.innerHTML= prev!==null&&op ? `${prev} ${op==='*'?'×':op==='-'?'−':'+'} ?` : '&nbsp;';
+  if(error) return;
+  numEl.textContent=cur===''?'0':cur;
+  fitNum();
+  if(op!==null&&prev!==null) exprEl.textContent=`${fmt(prev)} ${SYM[op]} ${cur===''?'':cur}`;
+  else if(!justEq) exprEl.innerHTML='&nbsp;';
 }
+function fail(kind){
+  error=true; prev=null; op=null; cur=''; justEq=false; lastOp=null; lastB=null;
+  numEl.textContent='Error';
+  fitNum();
+  exprEl.textContent=kind==='div0'?'Cannot divide by 0':'The number is too big';
+  dispEl.classList.add('error');
+  setSay(kind==='div0'?'You cannot divide by 0. Tap C or type a number to start again.':'That number is too big. Tap C to start again.');
+}
+function recover(){ if(error){ error=false; dispEl.classList.remove('error'); cur='0'; prev=null; op=null; justEq=false; } }
+
 function pressDigit(d){
-  if(justEq){cur=d; prev=null; op=null; justEq=false;}
+  recover();
+  if(justEq){ cur=d; prev=null; op=null; justEq=false; }
   else if(cur==='0') cur=d;
-  else if(cur.length<7) cur+=d;
+  else if(cur.length<14) cur+=d;
+  else return;
+  show();
+}
+function pressDot(){
+  recover();
+  if(justEq){ cur='0.'; prev=null; op=null; justEq=false; }
+  else if(cur==='') cur='0.';
+  else if(!cur.includes('.')) cur+='.';
+  else return;
   show();
 }
 function pressOp(o){
-  if(op&&!justEq&&cur!==''){cur=String(calc());}          /* chain: 2 + 3 + → 5 + ? */
-  if(cur!=='') prev=parseFloat(cur);                      /* op twice in a row: keep prev */
-  op=o; justEq=false; cur=''; show();
-  numEl.textContent='0';
-  setSay('Nice… what’s next?');
-}
-function calc(){
-  const b=parseFloat(cur);
-  const r= op==='+' ? prev+b : op==='-' ? prev-b : prev*b;
-  return Math.round(r*1e6)/1e6;
+  if(error) return;
+  if(op!==null&&cur===''){ op=o; show(); return; }          /* operator swapped before a second number */
+  if(op!==null){                                            /* chain: each step runs as you tap */
+    const out=apply(prev,op,parseFloat(cur));
+    if(out.err){ fail(out.err); return; }
+    prev=out.v;
+  }else{
+    prev=parseFloat(cur===''?'0':cur);
+  }
+  op=o; cur=''; justEq=false;
+  show();
 }
 function pressEq(){
-  if(prev===null||!op||cur==='') return;
-  const a=prev, b=parseFloat(cur), r=calc();
-  const d=new Date();
-  past.push({text:`${a} ${op==='*'?'×':op==='-'?'−':'+'} ${b} = ${r}`, when:`${d.getDate()} Nov`, result:r, seq:++pastSeq});
+  if(error) return;
+  let a,b,o;
+  if(op!==null){ o=op; a=prev; b=cur===''?prev:parseFloat(cur); }        /* 2 + = runs as 2 + 2 */
+  else if(justEq&&lastOp!==null){ o=lastOp; a=parseFloat(cur); b=lastB; } /* = again repeats the last step */
+  else return;
+  const out=apply(a,o,b);
+  if(out.err){ fail(out.err); return; }
+  lastOp=o; lastB=b;
+  past.unshift({text:`${fmt(a)} ${SYM[o]} ${fmt(b)} = ${fmt(out.v)}`, time:timeNow(), result:out.v, seq:++pastSeq});
   renderStore();
-  cur=String(r); prev=null; op=null; justEq=true; show();
-  setSay('In the memory! ✦');
+  cur=fmt(out.v); prev=null; op=null; justEq=true;
+  exprEl.textContent=`${fmt(a)} ${SYM[o]} ${fmt(b)} =`;
+  numEl.textContent=cur; fitNum();
+  setSay(`${fmt(out.v)} is in the memory.`);
 }
-function clearAll(){ cur='0'; prev=null; op=null; justEq=false; show(); setSay('Fresh start! ✨'); }
+function pressPct(){
+  if(error) return;
+  let x=parseFloat(cur===''?'0':cur);
+  if((op==='+'||op==='-')&&prev!==null) x=prev*x/100;   /* iPhone rules: 200 + 10% means 220 */
+  else x=x/100;                                          /* 200 × 10% means 20, and 50 % means 0.5 */
+  cur=fmt(x); justEq=false;
+  show();
+}
+function pressSign(){
+  if(error||cur===''||cur==='0') return;
+  cur=cur.startsWith('-')?cur.slice(1):'-'+cur;
+  show();
+}
+function pressBack(){
+  if(error){ recover(); show(); return; }
+  if(justEq||cur==='') return;
+  cur=cur.length<=1?'':cur.slice(0,-1);
+  if(cur==='-'||cur==='-0') cur='';
+  show();
+}
+function clearAll(){
+  error=false; dispEl.classList.remove('error');
+  cur='0'; prev=null; op=null; justEq=false;
+  show();
+  setSay('Fresh start.');
+}
 
-document.getElementById('pad').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b)return;
+/* ---------- wiring ---------- */
+padEl.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.d!==undefined) pressDigit(b.dataset.d);
   else if(b.dataset.op) pressOp(b.dataset.op);
   else if(b.dataset.eq!==undefined) pressEq();
   else if(b.dataset.c!==undefined) clearAll();
+  else if(b.dataset.back!==undefined) pressBack();
+  else if(b.dataset.pct!==undefined) pressPct();
+  else if(b.dataset.sign!==undefined) pressSign();
+  else if(b.dataset.dot!==undefined) pressDot();
 });
 
-/* reuse a past answer as the next first number */
-storeHost.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-use]'); if(!b)return;
-  cur=b.dataset.use; prev=null; op=null; justEq=true;
-  show();
-  setSay('Ooh, using that again!');
-  document.querySelector('.display').scrollIntoView({behavior:'smooth',block:'center'});
+/* reuse a past answer as the next first number, or remove one row */
+listEl.addEventListener('click',e=>{
+  const use=e.target.closest('button[data-use]');
+  const del=e.target.closest('button[data-del]');
+  if(use){
+    recover();
+    cur=use.dataset.use; prev=null; op=null; justEq=true;
+    show(); exprEl.innerHTML='&nbsp;';
+    setSay(`Reusing ${cur} as the next number.`);
+    dispEl.scrollIntoView({behavior:'smooth',block:'center'});
+  }else if(del){
+    const i=past.findIndex(r=>r.seq===Number(del.dataset.del));
+    if(i>-1){ past.splice(i,1); renderStore(); setSay('Sum removed from the memory.'); }
+  }
 });
 
-/* seed the memory */
-[['6 × 7 = 42',42],['48 − 39 = 9',9],['11 + 29 = 40',40]].forEach(([t,r])=>{
-  past.push({text:t, when:'20 Nov', result:r, seq:++pastSeq});
+/* desktop keyboard support, with a visual press on the matching key */
+function flash(sel){
+  const b=padEl.querySelector(sel); if(!b) return;
+  b.classList.add('pressed');
+  setTimeout(()=>b.classList.remove('pressed'),130);
+}
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key;
+  if(k>='0'&&k<='9'){ e.preventDefault(); pressDigit(k); flash(`[data-d="${k}"]`); return; }
+  if(k==='.'){ e.preventDefault(); pressDot(); flash('[data-dot]'); return; }
+  if(k==='+'||k==='-'||k==='*'||k==='/'){ e.preventDefault(); pressOp(k); flash(`[data-op="${k}"]`); return; }
+  if(k==='%'){ e.preventDefault(); pressPct(); flash('[data-pct]'); return; }
+  if(k==='Enter'||k==='='){ e.preventDefault(); pressEq(); flash('[data-eq]'); return; }
+  if(k==='Backspace'){ e.preventDefault(); pressBack(); flash('[data-back]'); return; }
+  if(k==='Escape'){ e.preventDefault(); clearAll(); flash('[data-c]'); return; }
 });
+
 show(); renderStore();
 </script>
 </body>
