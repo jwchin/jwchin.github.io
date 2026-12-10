@@ -13,6 +13,10 @@ nav_order: 2
 
 {% include bib_search.liquid %}
 
+My peer-reviewed work, newest first. Most of it asks one question: how far can a camera go towards measuring the body without touching it? Topics run from remote photoplethysmography (rPPG) for heart rate, heart-rate variability, blood oxygen and blood pressure, through infrared thermal screening, to clinical validation in hospitals.
+
+<link rel="stylesheet" href="{{ '/assets/publications.css' | relative_url }}">
+
 <div class="publications">
 
 {% bibliography %}

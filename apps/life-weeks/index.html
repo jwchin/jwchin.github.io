@@ -3,156 +3,215 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Life in weeks</title>
+<title>Life in weeks · every day is a gift</title>
+<link rel="stylesheet" href="../../assets/app-preview/preview.css?v=5">
+<script>/* the toggle bar class is set before first paint, so the 64px it adds does not shift the page */if(self===top&&!matchMedia('(hover: none) and (pointer: coarse)').matches)document.documentElement.classList.add('device-bar');</script>
+<script src="../../assets/app-preview/preview.js?v=5" defer></script>
 <style>
   :root{
-    --paper:#faf8f4; --ink:#26221c; --muted:#6f6a60;
-    --flow:#2e7f93; --lamp:#f2b45c; --now:#26221c; --gold:#d9a441;
-    --card:#ffffff; --line:#e5dfd5;
+    --paper:#f7f3ec; --card:#fffdf9; --ink:#231f1a; --muted:#6f6a60; --line:#e6dfd3;
+    --flow:#2e7f93; --lamp:#f2b45c; --cyan:#8fd6e4; --gold:#d9a441; --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--ink);
-    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  main{max-width:920px;margin:0 auto;padding:32px 20px 40px}
-  h1{font-size:1.9rem;margin:0 0 4px}
-  .sub{color:var(--muted);margin:0 0 24px}
-  h2{font-size:1.15rem;margin:36px 0 10px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:18px;margin-bottom:20px}
-  label{font-weight:600;font-size:.9rem;display:block;margin-bottom:6px}
-  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-  .field{display:flex;flex-direction:column}
-  input[type=number],select{font:inherit;padding:9px 12px;border:1.5px solid var(--line);
-    border-radius:10px;background:#fff;color:var(--ink);width:130px}
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .back{position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;
+    color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.18)}
+  .back:hover{color:#111}
+
+  /* ---- hero: the river of life, full bleed ---- */
+  .hero{position:relative;width:min(100%,1240px,calc(62vh*2.334));margin:0 auto;border-radius:0 0 26px 26px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(35,31,26,.22);background:#0d1a2b}
+  .hero svg{display:block;width:100%;height:auto}
+    .view{position:relative}
+  .title{position:absolute;left:clamp(20px,5%,84px);top:clamp(16px,7%,72px);max-width:36ch;color:#fff}
+  .title .kick{margin:0 0 8px;font-size:clamp(10px,1vw,12px);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--lamp);white-space:nowrap}
+  .title h1{margin:0;font:400 clamp(30px,4.6vw,58px)/1.04 var(--serif);letter-spacing:-.01em;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+  .title p{margin:12px 0 0;font-size:clamp(13px,1.25vw,17px);line-height:1.45;color:rgba(255,255,255,.88);text-shadow:0 1px 12px rgba(0,0,0,.5)}
+
+  main{max-width:1100px;margin:0 auto;padding:22px 20px 40px}
+  h2{font:400 26px/1.2 var(--serif);margin:44px 0 6px}
+  .lede{color:var(--muted);margin:0 0 18px;max-width:62ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+  label{font-weight:700;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:7px}
+  .ask{display:grid;grid-template-columns:minmax(130px,150px) minmax(150px,170px) minmax(190px,1fr) auto;gap:14px;align-items:end;margin-top:-30px;position:relative;
+    box-shadow:0 14px 36px rgba(35,31,26,.16)}
+  input[type=number],select{font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;
+    background:#fff;color:var(--ink);width:100%;height:46px}
   input[type=number]:focus,select:focus{outline:2px solid var(--flow);border-color:var(--flow)}
-  select#country{width:220px}
-  button{font:inherit;font-weight:700;color:#fff;background:var(--ink);
-    border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+  button{font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--ink);border:0;border-radius:999px;
+    padding:0 26px;height:46px;cursor:pointer;transition:background .15s ease,transform .12s ease}
   button:hover{background:#000}
-  .err{color:#b3261e;font-size:.9rem;margin:10px 0 0;min-height:1.2em}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
-    gap:12px;margin-bottom:20px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-  .stat b{display:block;font-size:1.6rem;line-height:1.2}
-  .stat span{color:var(--muted);font-size:.85rem}
-  #river{display:block;width:100%;height:auto;margin:8px 0 0}
-  .ticks{position:relative;height:54px;margin:0;font-size:.72rem;color:var(--muted)}
-  .ticks b{position:absolute;top:28px;transform:translateX(-50%);font-weight:400;white-space:nowrap}
-  .ticks i{position:absolute;top:4px;transform:translateX(-50%);font-style:normal;
-    color:#a07a2c;white-space:nowrap;font-size:.72rem}
-  .axis{font-size:.72rem;color:var(--muted);text-align:right;margin:2px 0 6px}
-  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-bottom:6px}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-  .bars{margin:8px 0 14px}
-  .bar{display:flex;align-items:center;gap:10px;margin:6px 0}
-  .bar span{width:64px;color:var(--muted);font-size:.85rem;flex:none}
-  .bar i{display:block;height:14px;border-radius:4px;background:var(--flow);opacity:.85}
-  .bar em{font-style:normal;font-size:.85rem;color:var(--muted)}
-  .note{color:var(--muted);font-size:.9rem}
-  .encourage{max-width:640px;margin:40px auto 8px;padding-top:26px;
-    border-top:1px solid var(--line);text-align:center}
-  .enc-icon{display:block;width:64px;height:64px;margin:0 auto 6px}
-  .encourage .enc-caps{display:block;font-family:'Iowan Old Style','Palatino Linotype',
-    Palatino,Georgia,serif;font-size:.74rem;letter-spacing:.32em;
-    text-transform:uppercase;color:var(--muted);margin:0 0 14px}
-  .encourage .enc-script{display:block;font-family:'Noteworthy','Bradley Hand',
-    'Savoye LET','Segoe Print','Ink Free','Comic Sans MS',cursive;
-    font-weight:300;font-size:2.3rem;line-height:1.35;color:var(--ink);margin:0 0 16px}
-  @media (max-width:480px){
-    .encourage .enc-caps{font-size:.66rem;letter-spacing:.18em}
-    .encourage .enc-script{font-size:2rem}
-  }
-  footer{max-width:920px;margin:0 auto;padding:0 20px 56px;color:var(--muted);font-size:.85rem}
-  .gridwrap{max-width:920px;margin:0 auto}
-  .back{position:fixed;top:10px;left:10px;z-index:9999;font:700 14px
-    -apple-system,BlinkMacSystemFont,sans-serif;color:#26221c;text-decoration:none;
-    background:rgba(255,255,255,0.95);padding:7px 14px;border-radius:999px;
-    border:1px solid #e5dfd5;box-shadow:0 1px 4px rgba(0,0,0,0.18)}
+  button:active{transform:translateY(1px)}
+  .askfoot{grid-column:1/-1;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px;margin-top:2px}
+  .note{color:var(--muted);font-size:.9rem;margin:0}
+  .err{color:#b3261e;font-size:.9rem;margin:0;min-height:0}
+  .err:empty{display:none}
+
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-height:112px}
+  .stat b{display:block;font:400 34px/1.1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
+  .stat span{display:block;color:var(--muted);font-size:.84rem;margin-top:6px}
+  .giftline{margin:0 0 8px;font:400 19px/1.45 var(--serif);max-width:62ch}
+  .footnote{color:var(--muted);font-size:.84rem;margin:0 0 4px}
+
+    .strip{position:absolute;left:0;right:0;bottom:0;padding:22px 0 6px;background:linear-gradient(180deg,rgba(8,16,28,0),rgba(8,16,28,.78));pointer-events:none}
+  .axis{display:block;text-align:right;padding:0 3.4% 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  .ticks{position:relative;height:30px;font-size:12px;color:#d5dde6;font-variant-numeric:tabular-nums}
+  .ticks b{position:absolute;top:13px;transform:translateX(-50%);font-weight:600;white-space:nowrap}
+    .ticks i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;font-weight:700;color:#ffd98a;white-space:nowrap;font-size:11px;letter-spacing:.04em}
+  .ticks u{position:absolute;top:4px;width:1px;height:7px;background:rgba(255,255,255,.42);text-decoration:none}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:16px 2px 0}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+
+  /* perception */
+  .perc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+  .perc .card{padding:16px}
+  .curve{display:block;width:100%;height:auto}
+  .bar{display:grid;grid-template-columns:58px minmax(0,1fr) 46px;align-items:center;gap:12px;margin:7px 0}
+  .bar span{color:var(--muted);font-size:.86rem}
+  .bar i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#4aa0b3,#2e7f93);opacity:.9}
+  .bar em{font-style:normal;font-size:.86rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .bar.you i{background:linear-gradient(90deg,var(--lamp),#d98b2c)}
+  .bar.you span,.bar.you em{color:var(--ink)}
+
+  .encourage{max-width:680px;margin:44px auto 8px;padding-top:28px;border-top:1px solid var(--line);text-align:center}
+  .enc-icon{display:block;width:76px;height:76px;margin:0 auto 6px}
+  .encourage .enc-caps{display:block;font-family:var(--serif);font-size:.76rem;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+  .encourage .enc-script{display:block;font-family:'Noteworthy','Bradley Hand','Savoye LET','Segoe Print','Ink Free','Comic Sans MS',cursive;
+    font-weight:300;font-size:2.3rem;line-height:1.35;color:var(--ink);margin:0 0 14px}
   .backlink{text-align:center;margin:30px 0 0}
-  .backlink a{display:inline-block;color:var(--muted);text-decoration:none;
-    font-size:.95rem;border:1px solid var(--line);border-radius:999px;
-    padding:9px 20px;transition:color 0.2s ease,border-color 0.2s ease}
+  .backlink a{display:inline-block;color:var(--muted);text-decoration:none;font-size:.95rem;border:1px solid var(--line);
+    border-radius:999px;padding:9px 20px;transition:color .2s ease,border-color .2s ease}
   .backlink a:hover{color:var(--flow);border-color:var(--flow)}
+  footer{max-width:1100px;margin:0 auto;padding:0 20px 56px;color:var(--muted);font-size:.85rem}
+
+  .boat{transition:transform 1.8s cubic-bezier(.2,.7,.2,1)}
+  .bob{animation:bob 4.2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes flicker{0%,100%{opacity:.85}50%{opacity:1}}
+  .glow{animation:flicker 2.6s ease-in-out infinite}
+
+  @media (max-width:900px){
+    .ask{grid-template-columns:1fr 1fr;margin-top:-24px}
+    .ask .field:nth-child(3){grid-column:1/-1}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .perc{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:600px){
+    .hero{width:100%;border-radius:0 0 18px 18px}
+    .title{position:static;max-width:none;padding:18px 16px 12px;background:#12233a}
+    .strip{padding:8px 0 2px}
+    .axis{display:none}
+    .ticks{height:22px;font-size:10px}.ticks b{top:6px}.ticks u{top:2px;height:3px}
+    .title h1{font-size:30px}
+    .ask{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:10px}
+    .ask button{grid-column:1/-1;width:100%}
+    .ask .field:nth-child(3){grid-column:1/-1}
+    .stat{min-height:0;padding:12px 14px}
+    .stat b{font-size:25px}
+    .encourage .enc-caps{font-size:.66rem;letter-spacing:.18em}
+    .encourage .enc-script{font-size:1.9rem}
+    .ticks i{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.bob,.glow{animation:none}.boat{transition:none!important}}
 </style>
 </head>
 <body>
 <a class="back" href="../../projects/">&#8249; Projects</a>
-<main>
-  <h1>Life in weeks</h1>
-  <p class="sub">An 80-year life is about 4,000 weeks. Enter a birth year and see
-  how many are behind you, how many may be ahead, and why the years feel faster
-  as we go.</p>
 
-  <div class="card">
-    <div class="row">
-      <div class="field">
-        <label for="year">Year of birth</label>
-        <input id="year" type="number" min="1900" placeholder="1985">
-      </div>
-      <div class="field">
-        <label for="lifespan">Assumed lifespan</label>
-        <select id="lifespan">
-          <option value="70">70 years</option>
-          <option value="80" selected>80 years</option>
-          <option value="90">90 years</option>
-          <option value="100">100 years</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="country">Or set it from a country</label>
-        <select id="country"><option value="">choose a country</option></select>
-      </div>
-      <button id="go">Show my weeks</button>
-    </div>
-    <p class="err" id="err"></p>
-    <p class="note" id="src" hidden></p>
-    <p class="note">Rough is fine: we take 1 January of the year. Everything runs
-    in your browser; your answer is never stored or sent anywhere.</p>
+<header class="hero">
+  <div class="view">
+  <svg id="scene" viewBox="0 0 2000 857" role="img" aria-label="The Kuala Lumpur skyline at dusk across a river. A boat with a lantern holds this week: the warm light behind it is every week already lived, the lit water ahead holds the weeks still to come, and golden water past the marker is extra time">
+    <defs>
+      <linearGradient id="gWarm" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="1000" y2="0">
+        <stop offset="0" stop-color="#f2b45c" stop-opacity=".12"/><stop offset=".55" stop-color="#f2b45c" stop-opacity=".55"/><stop offset="1" stop-color="#ffd79a" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="gCool" gradientUnits="userSpaceOnUse" x1="1000" y1="0" x2="1940" y2="0">
+        <stop offset="0" stop-color="#9fe4ef" stop-opacity=".95"/><stop offset="1" stop-color="#9fe4ef" stop-opacity=".35"/>
+      </linearGradient>
+      <linearGradient id="gGold" gradientUnits="userSpaceOnUse" x1="1500" y1="0" x2="1940" y2="0">
+        <stop offset="0" stop-color="#ffc46a" stop-opacity=".9"/><stop offset="1" stop-color="#ffc46a" stop-opacity=".45"/>
+      </linearGradient>
+      <radialGradient id="gLamp"><stop offset="0" stop-color="#ffe3ad" stop-opacity=".95"/><stop offset=".45" stop-color="#f2b45c" stop-opacity=".5"/><stop offset="1" stop-color="#f2b45c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a33"/><stop offset="1" stop-color="#3a2418"/></linearGradient>
+      <linearGradient id="gCanopy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a26b"/><stop offset="1" stop-color="#8a6a3f"/></linearGradient>
+      <filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="26"/></filter>
+      <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+      <clipPath id="water"><rect x="0" y="604" width="2000" height="253"/></clipPath>
+    </defs>
+    <image href="scene.webp" width="2000" height="857"/>
+    <g clip-path="url(#water)">
+      <path id="wLive" class="line" d="M0 0" stroke="url(#gWarm)" stroke-width="190" filter="url(#soft)" fill="none" style="transition:d 1.4s ease"/>
+      <path id="cLive" d="M0 0" stroke="#ffe2b0" stroke-width="7" stroke-opacity=".95" fill="none"/>
+      <path id="wGold" d="M0 0" stroke="url(#gGold)" stroke-width="150" filter="url(#soft)" fill="none"/>
+      <path id="wNext" d="M60 700H1940" stroke="url(#gCool)" stroke-width="130" filter="url(#soft)" fill="none" opacity=".95"/>
+      <path id="cNext" d="M60 700H1940" stroke="#c9f1f7" stroke-width="5" stroke-opacity=".85" fill="none"/>
+    </g>
+    <g id="marks"></g>
+    <g id="boatG" class="boat" style="transform:translate(-400px,668px)"><g class="bob">
+      <ellipse cx="0" cy="44" rx="70" ry="16" fill="url(#gLamp)" opacity=".55"/>
+      <path d="M-62 10 Q0 34 62 10 L50 -4 Q0 6 -50 -4 Z" fill="url(#gHull)"/>
+      <path d="M-50 -4 Q0 6 50 -4" stroke="#a67c52" stroke-width="3" fill="none"/>
+      <path d="M-30 -4 Q-6 -44 22 -4 Z" fill="url(#gCanopy)"/>
+      <line x1="46" y1="-4" x2="46" y2="-40" stroke="#5a3b26" stroke-width="3.5"/>
+      <circle class="glow" cx="46" cy="-50" r="46" fill="url(#gLamp)"/>
+      <ellipse cx="46" cy="-50" rx="10" ry="13" fill="#ffcf7a" stroke="#c98a3a" stroke-width="2"/>
+    </g></g>
+  </svg>
+  <div class="strip"><div class="ticks" id="ticks"></div><span class="axis">age in years</span></div>
   </div>
+  <div class="title">
+    <p class="kick">Your river of life, in Kuala Lumpur</p>
+    <h1>Life in weeks</h1>
+    <p>An 80-year life holds about 4,000 weeks, and every one of them is a gift. That is why they call today the present. Enter your birth year and see how many you have already opened, and how many are still waiting for you.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card ask" aria-label="Your life in weeks">
+    <div class="field"><label for="year">Year of birth</label><input id="year" type="number" min="1900" placeholder="Any year" inputmode="numeric"></div>
+    <div class="field"><label for="lifespan">Assumed lifespan</label>
+      <select id="lifespan"><option value="70">70 years</option><option value="80" selected>80 years</option><option value="90">90 years</option><option value="100">100 years</option></select></div>
+    <div class="field"><label for="country">Or use a country's life expectancy</label><select id="country"><option value="">choose a country</option></select></div>
+    <button id="go">Open my river</button>
+    <div class="askfoot"><p class="err" id="err"></p><p class="note" id="src" hidden></p><p class="note">Rough is fine: 1 January of the year is assumed. Everything runs in your browser; your answer is never stored or sent.</p></div>
+  </section>
 
   <div id="out" hidden>
     <div class="stats">
-      <div class="stat"><b id="st-age">&nbsp;</b><span>years old, roughly</span></div>
-      <div class="stat"><b id="st-lived">&nbsp;</b><span>weeks lived*</span></div>
-      <div class="stat"><b id="st-left">&nbsp;</b><span id="st-left-label">weeks left, on this assumption</span></div>
-      <div class="stat"><b id="st-pct">&nbsp;</b><span>of the river is behind you</span></div>
+      <div class="stat"><b id="st-age">&nbsp;</b><span>years lived, and counting</span></div>
+      <div class="stat"><b id="st-lived">&nbsp;</b><span id="st-lived-label">weeks you have already opened*</span></div>
+      <div class="stat"><b id="st-left">&nbsp;</b><span id="st-left-label">gifts still waiting for you*</span></div>
+      <div class="stat"><b id="st-pct">&nbsp;</b><span>of your river is lit so far</span></div>
     </div>
-    <p class="note">* approximate: lived is counted from 1 January of the year
-    you entered, and the total simply assumes the lifespan chosen above.</p>
+    <p class="giftline" id="giftline"></p>
+    <p class="footnote">* approximate: lived is counted from 1 January of the year you entered, and the waiting weeks simply assume the lifespan chosen above. They are a guess, not a deadline.</p>
 
-    <h2>Your river of life</h2>
-    <div class="gridwrap">
-    <svg id="river" viewBox="0 0 920 270" role="img" aria-label="The KL river of life at dusk: a boat with a lantern marks this week on the river; the warm light behind it is your journey so far, the lit water ahead is to come, and past the city the water turns golden in bonus years"></svg>
-    <div class="ticks" id="ticks"></div>
-    <p class="axis">age in years</p>
-    </div>
     <div class="legend">
-      <span><i style="background:var(--lamp)"></i>journey lived</span>
-      <span><i style="background:var(--lamp);border-radius:50%;outline:2px solid var(--now);outline-offset:1px"></i>this week (you)</span>
-      <span><i style="background:#8fd6e4"></i>the flow ahead</span>
-      <span id="leg-bonus" hidden><i style="background:var(--gold)"></i>bonus water</span>
+      <span><i style="background:var(--lamp)"></i>gifts opened: your weeks lived</span>
+      <span><i style="background:var(--lamp);border-radius:50%;outline:2px solid var(--ink);outline-offset:1px"></i>today's gift: this week</span>
+      <span><i style="background:var(--cyan)"></i>gifts still wrapped</span>
+      <span><i style="background:var(--lamp);border-radius:50%"></i>lanterns: birthdays that changed things (3, 21, 30, 40, 60)</span>
+      <span id="leg-bonus" hidden><i style="background:var(--gold)"></i>extra water, beyond the marker</span>
     </div>
 
-    <h2>Why the years feel faster</h2>
-    <p>Two forces. Each new year is a smaller share of your whole life so far:
-    half of it at two, a fiftieth at fifty. And routine years blur together:
-    as William James put it in 1890, the days and weeks smooth themselves out
-    in recollection, and the years grow hollow and collapse. The model below
-    (Shiltsev, 2023) captures both:</p>
-    <div class="bars" id="bars"></div>
-    <p id="percep-you" class="note"></p>
-    <p class="note">Model: novelty-of-experience model, Shiltsev (2023),
-    <i>Nonlinear Dynamics, Psychology, and Life Sciences</i> (arXiv:2310.05945);
-    novelty argument: James (1890); earlier proportional models: Janet (1877),
-    Lemlich (1975); empirical support: Wittmann &amp; Lehnhoff (2005),
-    <i>Psychological Reports</i>, 97, 921-935.</p>
+    <h2>How to make time feel longer</h2>
+    <p class="lede">Routine speeds the clock up. Each new year is a smaller share of the life you remember, and repeated days blur together, as William James noticed in 1890. Novelty slows it back down: the model below (Shiltsev, 2023) treats felt time as something that new experiences stretch. The practical part is cheerful. A new street, a new skill or a new person makes life feel longer.</p>
+    <div class="perc">
+      <div class="card"><svg id="curve" class="curve" viewBox="0 0 620 300" role="img" aria-label="Curve of the share of felt life already lived against age: steep in childhood, flatter later"></svg></div>
+      <div class="card"><div class="bars" id="bars"></div><p id="percep-you" class="note"></p></div>
+    </div>
+    <p class="note" style="margin-top:12px">Model: novelty-of-experience model, Shiltsev (2023), <i>Nonlinear Dynamics, Psychology, and Life Sciences</i> (arXiv:2310.05945); novelty argument: James (1890); earlier proportional models: Janet (1877), Lemlich (1975); empirical support: Wittmann &amp; Lehnhoff (2005), <i>Psychological Reports</i>, 97, 921-935.</p>
 
     <p class="encourage" id="encourage"></p>
   </div>
 
   <p class="backlink"><a href="../../projects/">&#8249; Back to projects</a></p>
 </main>
-<footer>life-weeks &middot; runs entirely in your browser &middot; nothing is stored or sent</footer>
+<footer>life-weeks &middot; runs entirely in your browser &middot; nothing is stored or sent &middot; today is a gift</footer>
 
 <script>
 'use strict';
@@ -168,312 +227,87 @@ const TAU=20;
 const feltPct=(n,L)=>100*Math.sqrt(Math.log(1+(n/TAU)**2)/Math.log(1+(L/TAU)**2));
 const halfLifeAge=(L)=>Math.round(TAU*Math.sqrt(Math.exp(Math.log(1+(L/TAU)**2)/4)-1));
 
-function render(cols,livedTotal,bonusStart){
-  /* the KL river of life: a dusk scene along the lit river through the city;
-     the boat's lantern is this week, the warm light behind it is the journey
-     lived, the lit water ahead is to come, and in bonus years the water turns
-     golden past the assumed lifespan */
-  const W=920,H=270,pad=20;
-  const totalWeeks=cols*WEEKS_PER_YEAR;
-  const fx=w=>w/totalWeeks;
-  const X=w=>pad+fx(w)*(W-2*pad);
-  const xL=X(livedTotal);
-  const xT0=bonusStart===null?null:X(bonusStart);
+/* ---------- the scene: positions are fractions of the river, mapped to the 2000 x 857 viewBox ---------- */
+const XL=60, XR=1940, Y=700, MILES=[3,21,30,40,60];
+const X=f=>XL+(XR-XL)*f;
+const state={livedWeeks:0,ageYears:0,lifespan:80};
 
-  /* river edges: two gentle out-of-phase curves */
-  const yT=x=>142+10*Math.sin(x/210+0.6);
-  const yB=x=>216+8*Math.sin(x/170+2.2);
-  const yC=x=>(yT(x)+yB(x))/2;
-  let d='';
-  for(let x=pad;x<=W-pad;x+=4) d+=(x===pad?'M':'L')+x+' '+yT(x).toFixed(1)+' ';
-  for(let x=W-pad;x>=pad;x-=4) d+='L'+x+' '+yB(x).toFixed(1)+' ';
-  const bandD=d+'Z';
-  const edgePath=yF=>{
-    let p='';
-    for(let x=pad;x<=W-pad;x+=6) p+=(x===pad?'M':'L')+x+' '+yF(x).toFixed(1)+' ';
-    return p;
-  };
-
-  /* water: the lit river */
-  const water='<path d="'+bandD+'" fill="url(#rvWater)"/>'+
-    '<path d="'+edgePath(yT)+'" fill="none" stroke="#86d4e2" stroke-opacity="0.55" stroke-width="1.5"/>';
-
-  /* centre light line: warm lantern light behind the boat, LED cyan ahead */
-  const half=(x0,x1,col,op)=>{
-    let p='';
-    for(let x=x0;x<=x1;x+=6) p+=(x===x0?'M':'L')+x+' '+yC(x).toFixed(1)+' ';
-    return '<path d="'+p+'" fill="none" stroke="'+col+'" stroke-opacity="'+op+
-      '" stroke-width="3" stroke-linecap="round"/>';
-  };
-  const lights=half(pad,Math.max(pad+1,xL),'#f6cd8d','0.95')+
-    half(Math.min(xL,W-pad-1),W-pad,'#9fe4ef','0.9');
-
-  /* shimmer: short glints on the water, warm behind the boat, cool ahead */
-  let shimmer='';
-  for(let i=0;i<26;i++){
-    const sx=pad+10+((i*127)%(W-2*pad-20));
-    const sy=yC(sx)+((i%3)-1)*15;
-    const len=7+(i%4)*4;
-    shimmer+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+(sx+len).toFixed(1)+
-      '" y2="'+sy.toFixed(1)+'" stroke="'+(sx<xL?'#f6cd8d':'#9fe4ef')+
-      '" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>';
-  }
-
-  /* my boat evolves with age: six styles, sampan to grand junk */
-  const myBoat=(x,tier)=>{
-    const y=yC(x)-2,s=1+tier*0.1;
-    const w=[13,14.5,16,17.5,19,21][tier],dp=[7,7.5,8,9,10,11][tier];
-    const st=[0,0,0,3,5,7][tier],bw=[0,3,4,5,6,8][tier];
-    let b='<g>'+
-      '<circle cx="'+(x+10*s).toFixed(1)+'" cy="'+(y-6).toFixed(1)+'" r="13" fill="url(#rvLamp)"/>'+
-      '<path d="M'+(x-w*s).toFixed(1)+' '+(y-st*s).toFixed(1)+' Q '+x.toFixed(1)+' '+
-      (y+dp*s).toFixed(1)+' '+(x+w*s).toFixed(1)+' '+(y-bw*s).toFixed(1)+
-      ' Q '+x.toFixed(1)+' '+(y+dp*s*0.45).toFixed(1)+' '+(x-w*s).toFixed(1)+' '+
-      (y-st*s).toFixed(1)+' Z" fill="#4e3d33"/>'+
-      '<path d="M'+(x-w*s+2*s).toFixed(1)+' '+(y-st*s+1.5).toFixed(1)+' Q '+x.toFixed(1)+' '+
-      (y+dp*s*0.55).toFixed(1)+' '+(x+w*s-2*s).toFixed(1)+' '+(y-bw*s+1.5).toFixed(1)+
-      '" fill="none" stroke="#93735a" stroke-width="1"/>';
-    let mast='',sail='',canopy='',trim='';
-    if(tier>=3){
-      const mx=x-11*s,mt=y-22*s;
-      mast='<line x1="'+mx.toFixed(1)+'" y1="'+(y-2).toFixed(1)+'" x2="'+mx.toFixed(1)+
-        '" y2="'+mt.toFixed(1)+'" stroke="#4e3d33" stroke-width="1.6"/>'+
-        '<path d="M'+mx.toFixed(1)+' '+mt.toFixed(1)+' L'+(mx+10*s).toFixed(1)+' '+
-        (mt+3*s).toFixed(1)+' L'+mx.toFixed(1)+' '+(mt+6*s).toFixed(1)+' Z" fill="#c98a3a"/>';
-    }
-    if(tier>=4){
-      const mx=x-11*s;
-      sail='<path d="M'+mx.toFixed(1)+' '+(y-20*s).toFixed(1)+' L'+(mx+18*s).toFixed(1)+' '+
-        (y-14*s).toFixed(1)+' L'+(mx+15*s).toFixed(1)+' '+(y-6*s).toFixed(1)+' L'+mx.toFixed(1)+
-        ' '+(y-9*s).toFixed(1)+' Z" fill="#e0cda4" opacity="0.92"/>';
-      for(let k=1;k<=2;k++){
-        sail+='<line x1="'+(mx+3*s).toFixed(1)+'" y1="'+(y-17*s+k*4.5*s).toFixed(1)+
-          '" x2="'+(mx+16*s).toFixed(1)+'" y2="'+(y-13.5*s+k*4.5*s).toFixed(1)+
-          '" stroke="#b8a37e" stroke-width="0.7"/>';
-      }
-    }
-    if(tier>=2){
-      canopy='<path d="M'+(x-7*s).toFixed(1)+' '+(y-3*s).toFixed(1)+' Q '+x.toFixed(1)+' '+
-        (y-13*s).toFixed(1)+' '+(x+7*s).toFixed(1)+' '+(y-3*s).toFixed(1)+
-        ' Z" fill="#7a5c42"/>';
-    }
-    if(tier>=5){
-      trim='<rect x="'+(x-2*s).toFixed(1)+'" y="'+(y-8*s).toFixed(1)+'" width="'+(9*s).toFixed(1)+
-        '" height="'+(6*s).toFixed(1)+'" fill="#5c4636"/>'+
-        '<path d="M'+(x-w*s+2*s).toFixed(1)+' '+(y-st*s+2.5).toFixed(1)+' Q '+x.toFixed(1)+' '+
-        (y+dp*s*0.6).toFixed(1)+' '+(x+w*s-2*s).toFixed(1)+' '+(y-bw*s+2.5).toFixed(1)+
-        '" fill="none" stroke="#c98a3a" stroke-width="1"/>';
-    }
-    return b+mast+sail+canopy+trim+
-      '<circle cx="'+(x+10*s).toFixed(1)+'" cy="'+(y-6).toFixed(1)+'" r="3" fill="#ffd28a"/></g>';
-  };
-  const myTier=state.ageYears<13?0:state.ageYears<20?1:state.ageYears<30?2:
-    state.ageYears<40?3:state.ageYears<55?4:5;
-  const boat=myBoat(xL,myTier);
-
-  /* skyline: little-3D blocks on the far bank, KL landmarks, Merdeka 118 */
-  let city='';
-  [[40,34,26],[86,26,40],[124,44,30],[180,30,22],[222,38,48],[274,26,34],
-   [312,48,26],[358,30,40],[452,26,30],[548,26,28],
-   [668,30,36],[716,26,26],[760,36,30],[812,44,42],[864,30,26]].forEach((b,bi)=>{
-    const x=b[0],w=b[1],h=b[2],y=118;
-    city+='<rect x="'+x+'" y="'+(y-h)+'" width="'+w+'" height="'+h+'" fill="#5b6694"/>'+
-      '<path d="M'+x+' '+(y-h)+' L'+(x+7)+' '+(y-h-5)+' L'+(x+w+8)+' '+(y-h-5)+
-      ' L'+(x+w)+' '+(y-h)+' Z" fill="#6d78a8"/>'+
-      '<path d="M'+(x+w)+' '+(y-h)+' L'+(x+w+8)+' '+(y-h-5)+' L'+(x+w+8)+' '+y+
-      ' L'+(x+w)+' '+y+' Z" fill="#4a547e"/>';
-    for(let wx=x+6;wx<x+w-3;wx+=9) city+='<circle cx="'+wx+'" cy="'+(y-h+9+(bi%3)*8)+
-      '" r="1.6" fill="#f2b45c" opacity="0.8"/>';
-  });
-  city+=
-    /* Merdeka 118: the tapered giant with its needle */
-    '<path d="M399 118 L405 58 L408 36 L410 26 L412 36 L415 58 L421 118 Z" fill="#7983b3"/>'+
-    '<line x1="410" y1="26" x2="410" y2="16" stroke="#7983b3" stroke-width="2"/>'+
-    /* KL Tower */
-    '<rect x="500" y="74" width="10" height="44" fill="#7983b3"/>'+
-    '<ellipse cx="505" cy="70" rx="13" ry="8" fill="#7983b3"/>'+
-    '<line x1="505" y1="62" x2="505" y2="40" stroke="#7983b3" stroke-width="2"/>'+
-    /* Petronas Twins */
-    '<rect x="586" y="52" width="14" height="66" fill="#7983b3"/>'+
-    '<rect x="624" y="52" width="14" height="66" fill="#7983b3"/>'+
-    '<rect x="598" y="86" width="28" height="4" fill="#7983b3"/>'+
-    '<line x1="593" y1="52" x2="593" y2="32" stroke="#7983b3" stroke-width="2"/>'+
-    '<line x1="631" y1="52" x2="631" y2="32" stroke="#7983b3" stroke-width="2"/>';
-  /* tiny tourists at the base of the landmarks, some waving for photos */
-  [[396,1],[406,0],[416,0],
-   [492,0],[498,1],[507,0],[515,0],[522,1],
-   [578,1],[584,0],[596,0],[607,1],[618,0],[632,0],[646,0]].forEach(p=>{
-    const px=p[0],fy=118,wv=p[1];
-    city+='<g stroke="#3d4c6b" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.8">'+
-      '<circle cx="'+px+'" cy="'+(fy-9.4)+'" r="1.4" fill="#3d4c6b" stroke="none"/>'+
-      '<line x1="'+px+'" y1="'+(fy-8).toFixed(1)+'" x2="'+px+'" y2="'+(fy-4).toFixed(1)+'"/>'+
-      (wv
-        ?'<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px+2.4).toFixed(1)+'" y2="'+(fy-9.6).toFixed(1)+'"/>'+
-         '<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px-2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>'
-        :'<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px-2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>'+
-         '<line x1="'+px+'" y1="'+(fy-7).toFixed(1)+'" x2="'+(px+2.2).toFixed(1)+'" y2="'+(fy-5.2).toFixed(1)+'"/>')+
-      '<line x1="'+px+'" y1="'+(fy-4).toFixed(1)+'" x2="'+(px-1.6).toFixed(1)+'" y2="'+fy+'"/>'+
-      '<line x1="'+px+'" y1="'+(fy-4).toFixed(1)+'" x2="'+(px+1.6).toFixed(1)+'" y2="'+fy+'"/>'+
-      '</g>';
-  });
-
-  /* milestone lanterns at the turning points; each lantern grows grander
-     with age: bigger glow and body, deeper colour, more ribs, caps, tassels;
-     age 3 is the dawn of remembered life, so it gets the first small one */
-  const lantern=(lx,ly,tier)=>{
-    const g=[8,11,14,17,21][tier],rx=[3.5,4.5,5.5,6.5,8][tier],ry=[5,6.5,8,9.5,11.5][tier];
-    const body=['#f7b95d','#f5ae4e','#f2a240','#ef9636','#ec8c2c'][tier];
-    const rib=['#c98a3a','#c07f30','#b87426','#b06a1e','#a86116'][tier];
-    const ribs=[2,2,3,4,5][tier];
-    let s='<g>'+
-      '<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="'+g+
-      '" fill="url(#rvLamp)" opacity="'+(0.55+tier*0.08).toFixed(2)+'"/>'+
-      '<ellipse cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" rx="'+rx+'" ry="'+ry+
-      '" fill="'+body+'" stroke="'+rib+'" stroke-width="0.8"/>';
-    for(let r=1;r<=ribs;r++){
-      const o=rx*r/(ribs+1);
-      s+='<path d="M'+(lx-o).toFixed(1)+' '+(ly-ry*0.85).toFixed(1)+' Q '+lx.toFixed(1)+' '+
-        ly.toFixed(1)+' '+(lx-o).toFixed(1)+' '+(ly+ry*0.85).toFixed(1)+
-        ' M'+(lx+o).toFixed(1)+' '+(ly-ry*0.85).toFixed(1)+' Q '+lx.toFixed(1)+' '+
-        ly.toFixed(1)+' '+(lx+o).toFixed(1)+' '+(ly+ry*0.85).toFixed(1)+
-        '" fill="none" stroke="'+rib+'" stroke-width="0.6"/>';
-    }
-    s+='<rect x="'+(lx-rx*0.55).toFixed(1)+'" y="'+(ly-ry-1.8).toFixed(1)+
-      '" width="'+(rx*1.1).toFixed(1)+'" height="1.8" fill="'+rib+'"/>'+
-      '<rect x="'+(lx-rx*0.55).toFixed(1)+'" y="'+(ly+ry).toFixed(1)+
-      '" width="'+(rx*1.1).toFixed(1)+'" height="1.8" fill="'+rib+'"/>';
-    if(tier>=2) s+='<line x1="'+lx.toFixed(1)+'" y1="'+(ly+ry+1.8).toFixed(1)+
-      '" x2="'+lx.toFixed(1)+'" y2="'+(ly+ry+3+tier).toFixed(1)+
-      '" stroke="'+rib+'" stroke-width="0.8"/>'+
-      '<circle cx="'+lx.toFixed(1)+'" cy="'+(ly+ry+4+tier).toFixed(1)+'" r="1.3" fill="'+body+'"/>';
-    if(tier>=4) s+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="1.8" fill="#ffe9b8"/>';
-    return s+'</g>';
-  };
-  let lanterns='';
-  [[3,0],[21,1],[30,2],[40,3],[60,4]].forEach(p=>{
-    const w=p[0]*WEEKS_PER_YEAR;
-    if(w>=totalWeeks) return;
-    const lx=X(w);
-    lanterns+=lantern(lx,yC(lx)-4,p[1]);
-  });
-
-  /* companion boats: friends and family, plenty in youth, fading with age */
-  let companions='';
-  [[12,0],[17,1],[22,2],[27,0],[31,1],[36,2],[42,0],[48,1]].forEach((c,i)=>{
-    const w=c[0]*WEEKS_PER_YEAR;
-    if(w>=totalWeeks) return;
-    const bx=X(w),by=yC(bx)+((i%3)-1)*10;
-    const fade=c[0]<=40?1:Math.max(0.4,(55-c[0])/15);
-    const size=1-(i%2)*0.18;
-    companions+='<g opacity="'+(0.9*fade).toFixed(2)+'">'+
-      '<path d="M'+(bx-11*size).toFixed(1)+' '+by.toFixed(1)+' Q '+bx.toFixed(1)+' '+
-      (by+9*size).toFixed(1)+' '+(bx+11*size).toFixed(1)+' '+by.toFixed(1)+
-      ' Q '+bx.toFixed(1)+' '+(by+4.5*size).toFixed(1)+' '+(bx-11*size).toFixed(1)+
-      ' '+by.toFixed(1)+' Z" fill="#3d5568"/>'+
-      '<path d="M'+(bx-11*size).toFixed(1)+' '+by.toFixed(1)+' Q '+bx.toFixed(1)+' '+
-      (by+4.5*size).toFixed(1)+' '+(bx+11*size).toFixed(1)+' '+by.toFixed(1)+
-      '" fill="none" stroke="#8fa5b8" stroke-width="0.9"/></g>';
-  });
-
-  /* a few stickmen watching from the promenade */
-  let stickmen='';
-  [[200,0],[420,1],[660,0],[850,1]].forEach(p=>{
-    const sx=p[0],fy=yB(sx)+7;
-    stickmen+='<g stroke="#33415e" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.85">'+
-      '<circle cx="'+sx+'" cy="'+(fy-14).toFixed(1)+'" r="2.3" fill="#33415e" stroke="none"/>'+
-      '<line x1="'+sx+'" y1="'+(fy-11.5).toFixed(1)+'" x2="'+sx+'" y2="'+(fy-5).toFixed(1)+'"/>'+
-      (p[1]
-        ?'<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx+4).toFixed(1)+'" y2="'+(fy-14).toFixed(1)+'"/>'+
-         '<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx-4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>'
-        :'<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx-4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>'+
-         '<line x1="'+sx+'" y1="'+(fy-10).toFixed(1)+'" x2="'+(sx+4).toFixed(1)+'" y2="'+(fy-7).toFixed(1)+'"/>')+
-      '<line x1="'+sx+'" y1="'+(fy-5).toFixed(1)+'" x2="'+(sx-3).toFixed(1)+'" y2="'+fy.toFixed(1)+'"/>'+
-      '<line x1="'+sx+'" y1="'+(fy-5).toFixed(1)+'" x2="'+(sx+3).toFixed(1)+'" y2="'+fy.toFixed(1)+'"/>'+
-      '</g>';
-  });
-
-  /* banks: far strip under the city, near promenade with lamps;
-     both, like sky and river, span exactly pad..W-pad so every layer
-     ends on the same vertical lines */
-  let far='M'+pad+' 118 L'+(W-pad)+' 118';
-  for(let x=W-pad;x>=pad;x-=8) far+=' L'+x+' '+yT(x).toFixed(1);
-  far+=' Z';
-  let near='M'+pad+' '+yB(pad).toFixed(1);
-  for(let x=pad;x<=W-pad;x+=8) near+=' L'+x+' '+yB(x).toFixed(1);
-  near+=' L'+(W-pad)+' 270 L'+pad+' 270 Z';
-  let promenade='M';
-  for(let x=pad;x<=W-pad;x+=8) promenade+=(x===pad?'':' L')+x+' '+(yB(x)+7).toFixed(1);
-  let lamps='';
-  for(let x=110;x<=W-110;x+=175){
-    const ly=yB(x)+7;
-    lamps+='<line x1="'+x+'" y1="'+ly.toFixed(1)+'" x2="'+x+'" y2="'+(ly-16).toFixed(1)+
-      '" stroke="#3f4a6e" stroke-width="2"/>'+
-      '<circle cx="'+x+'" cy="'+(ly-18).toFixed(1)+'" r="2.5" fill="#f2b45c"/>'+
-      '<circle cx="'+x+'" cy="'+(ly-18).toFixed(1)+'" r="7" fill="url(#rvLamp)" opacity="0.5"/>';
-  }
-  const banks='<path d="'+far+'" fill="#67739c"/>'+
-    '<path d="'+near+'" fill="#57648a"/>'+
-    '<path d="'+promenade+'" fill="none" stroke="#8d97bd" stroke-opacity="0.5" stroke-width="1.5"/>'+
-    lamps;
-
-  /* two quiet suns above the skyline: dawn at the start, dusk at the assumed end */
-  const duskX=Math.min(bonusStart===null?W-pad-24:X(bonusStart),W-pad-24);
-  const duskR=bonusStart===null?9:12;
-  const sun='<circle cx="70" cy="52" r="30" fill="url(#rvSun)" opacity="0.5"/>'+
-    '<circle cx="70" cy="52" r="8" fill="#ffe3ae"/>'+
-    '<circle cx="'+duskX.toFixed(1)+'" cy="46" r="34" fill="url(#rvSun)" opacity="0.55"/>'+
-    '<circle cx="'+duskX.toFixed(1)+'" cy="46" r="'+duskR+'" fill="#ffc98a"/>';
-
-  /* bonus: golden water past the assumed lifespan */
-  const bonusWater=xT0===null?'':'<path d="'+bandD+'" fill="url(#rvGold)"/>';
-
-  /* the assumption: dashed gold marker */
-  const t0=xT0===null?'':'<line x1="'+xT0.toFixed(1)+'" y1="108" x2="'+xT0.toFixed(1)+
-    '" y2="252" stroke="#d9a441" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 4"/>';
-
-  $('river').innerHTML=
-    '<defs>'+
-    '<linearGradient id="rvSky" x1="0" y1="0" x2="0" y2="1">'+
-    '<stop offset="0" stop-color="#f9f0e1"/><stop offset="0.55" stop-color="#e3e2f2"/>'+
-    '<stop offset="1" stop-color="#bcc6ec"/></linearGradient>'+
-    '<linearGradient id="rvWater" x1="0" y1="0" x2="0" y2="1">'+
-    '<stop offset="0" stop-color="#235d6e"/><stop offset="0.55" stop-color="#2f8ba0"/>'+
-    '<stop offset="1" stop-color="#3aa5b5"/></linearGradient>'+
-    '<linearGradient id="rvGold" gradientUnits="userSpaceOnUse" x1="'+
-    (xT0===null?0:xT0.toFixed(1))+'" y1="0" x2="920" y2="0">'+
-    '<stop offset="0" stop-color="#ffc46a" stop-opacity="0"/>'+
-    '<stop offset="1" stop-color="#ffc46a" stop-opacity="0.6"/></linearGradient>'+
-    '<radialGradient id="rvSun"><stop offset="0" stop-color="#ffdf9e" stop-opacity="0.9"/>'+
-    '<stop offset="1" stop-color="#ffdf9e" stop-opacity="0"/></radialGradient>'+
-    '<radialGradient id="rvLamp"><stop offset="0" stop-color="#ffd9a0" stop-opacity="0.85"/>'+
-    '<stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>'+
-    /* soft-edge mask: the scene blends into the paper at both ends */
-    '<linearGradient id="rvSoftG" x1="0" y1="0" x2="1" y2="0">'+
-    '<stop offset="0" stop-color="#fff" stop-opacity="0"/>'+
-    '<stop offset="0.05" stop-color="#fff" stop-opacity="1"/>'+
-    '<stop offset="0.95" stop-color="#fff" stop-opacity="1"/>'+
-    '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
-    '<mask id="rvSoft"><rect x="0" y="0" width="920" height="270" fill="url(#rvSoftG)"/></mask>'+
-    '</defs>'+
-    '<g mask="url(#rvSoft)">'+
-    '<rect x="20" y="0" width="880" height="130" fill="url(#rvSky)"/>'+sun+city+banks+
-    water+stickmen+(bonusStart===null?'':t0)+bonusWater+shimmer+lights+lanterns+companions+boat+
-    '</g>';
-  $('river').setAttribute('aria-label', bonusStart===null
-    ? livedTotal+' of '+totalWeeks+' weeks lived, '+(totalWeeks-livedTotal)+' to come'
-    : livedTotal+' weeks lived: '+bonusStart+' assumed plus '+
-      (livedTotal-bonusStart)+' bonus weeks past it');
-
-  /* decade ticks and the bonus assumption label, positioned by percent
-     through the same week mapping as the scene */
-  const tx=w=>(X(w)/W*100).toFixed(2);
-  let t='';
-  for(let a=0;a<=cols;a+=10) t+='<b style="left:'+tx(a*WEEKS_PER_YEAR)+'%">'+a+'</b>';
-  if(xT0!==null) t+='<i style="left:'+tx(bonusStart)+'%">assumed lifespan</i>';
-  $('ticks').innerHTML=t;
+function lantern(x,tier){
+  const r=9+tier*4.5, g=34+tier*26;
+  return '<g class="glow"><circle cx="'+x+'" cy="'+Y+'" r="'+g+'" fill="url(#gLamp)" opacity="'+(0.55+tier*0.1)+'"/>'+
+    '<ellipse cx="'+x+'" cy="'+(Y-2)+'" rx="'+r+'" ry="'+(r*1.3)+'" fill="#ffcf7a" stroke="#c98a3a" stroke-width="2"/>'+
+    '<rect x="'+(x-r*0.6)+'" y="'+(Y-2-r*1.5)+'" width="'+(r*1.2)+'" height="4" rx="2" fill="#d9a441"/></g>';
+}
+function ticksRow(cols,total,bonusStart){
+  /* the age axis at the foot of the scene: decades, plus the turning points and the assumption marker */
+  const step=cols>100?20:10; let html='';
+  for(let a=0;a<=cols;a+=step) html+='<u style="left:'+(X(a/cols)/20)+'%"></u><b style="left:'+(X(a/cols)/20)+'%">'+a+'</b>';
+  html+=MILES.filter(a=>a<=cols).map(a=>'<u style="left:'+(X(a/cols)/20)+'%;background:#ffd98a"></u>').join('');
+  if(bonusStart) html+='<i id="mark" style="left:'+(X(bonusStart/total)/20)+'%">assumed lifespan</i>';
+  $('ticks').innerHTML=html;
+}
+/* before the first answer: the whole river lit ahead, the boat waiting off scene */
+function idle(){
+  $('wLive').setAttribute('d','M0 0'); $('cLive').setAttribute('d','M0 0'); $('wGold').setAttribute('d','M0 0');
+  $('wNext').setAttribute('d','M'+XL+' '+Y+'H'+XR); $('cNext').setAttribute('d','M'+XL+' '+Y+'H'+XR);
+  $('marks').innerHTML='';
+  $('boatG').style.transform='translate(-400px,'+Y+'px)';
+  ticksRow(state.lifespan);
+}
+function scene(livedTotal,T,bonusStart,ageYears,cols){
+  const total=cols*WEEKS_PER_YEAR, xNow=X(livedTotal/total), xEnd=bonusStart?X(bonusStart/total):XR;
+  $('wLive').setAttribute('d','M'+XL+' '+Y+'H'+Math.round(xNow));
+  $('cLive').setAttribute('d','M'+XL+' '+Y+'H'+Math.round(xNow));
+  $('gWarm').setAttribute('x2',Math.max(xNow,XL+200));
+  $('wNext').setAttribute('d','M'+Math.round(xNow)+' '+Y+'H'+Math.round(xEnd));
+  $('cNext').setAttribute('d','M'+Math.round(xNow)+' '+Y+'H'+Math.round(xEnd));
+  $('wGold').setAttribute('d',bonusStart?('M'+Math.round(xEnd)+' '+Y+'H'+XR):'M0 0');
+  /* turning-point lanterns, grander with age; skip any beyond the scene */
+  $('marks').innerHTML=MILES.filter(a=>a<=ageYears).map(a=>lantern(X(a/cols),[0,1,2,3,4][MILES.indexOf(a)])).join('')+
+    (bonusStart?'<line x1="'+Math.round(xEnd)+'" y1="590" x2="'+Math.round(xEnd)+'" y2="857" stroke="#ffd98a" stroke-width="5" stroke-dasharray="16 14" stroke-opacity=".95"/>':'');
+  const boat=$('boatG'); boat.style.transform='translate('+Math.round(xNow)+'px,'+Y+'px) scale(1.35)';
+  ticksRow(cols,total,bonusStart);
+  $('scene').setAttribute('aria-label','The Kuala Lumpur skyline at dusk across a river. A boat with a lantern holds this week at about '+ageYears+' years: the warm light behind it is every week already lived, the lit water ahead holds the weeks still to come'+(bonusStart?', and golden water past the '+T/WEEKS_PER_YEAR+' year marker is extra time':''));
 }
 
-const state={livedWeeks:0,ageYears:0,lifespan:80};
+function curve(ageYears,L,inBonus){
+  const W=620,H=300,pad=52,pw=W-pad-14,ph=H-104, base=H-38;   /* ph leaves room for the two axis captions above the plot */
+  const px=a=>pad+pw*a/L, py=v=>base-ph*v/100;
+  let d=''; for(let a=0;a<=L;a+=1){ d+=(a?'L':'M')+px(a).toFixed(1)+' '+py(feltPct(a,L)).toFixed(1)+' '; }
+  const half=halfLifeAge(L), hx=px(half), hy=py(50);
+  const youAge=Math.min(ageYears,L), yx=px(youAge), yy=py(feltPct(youAge,L));
+  $('curve').innerHTML=
+    '<defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b45c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b45c" stop-opacity=".04"/></linearGradient>'+
+    '<radialGradient id="gYou"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".4" stop-color="#2e7f93" stop-opacity=".9"/><stop offset="1" stop-color="#2e7f93" stop-opacity="0"/></radialGradient></defs>'+
+    [25,50,75,100].map(v=>'<line x1="'+pad+'" x2="'+(W-14)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="#e6dfd3"/><text x="'+(pad-10)+'" y="'+(py(v)+4)+'" text-anchor="end" font-size="13" fill="#6f6a60">'+v+'%</text>').join('')+
+    '<path d="'+d+'L'+px(L)+' '+base+'L'+pad+' '+base+'Z" fill="url(#gArea)"/>'+
+    '<path d="'+d+'" fill="none" stroke="#2e7f93" stroke-width="4" stroke-linecap="round"/>'+
+    '<line x1="'+hx+'" x2="'+hx+'" y1="'+base+'" y2="'+hy+'" stroke="#a07a2c" stroke-dasharray="5 6" stroke-width="2"/>'+
+    '<circle cx="'+hx+'" cy="'+hy+'" r="6" fill="#fff" stroke="#a07a2c" stroke-width="3"/>'+
+    '<text x="'+(hx<200?hx+14:hx-14)+'" y="'+(hy-16)+'" text-anchor="'+(hx<200?'start':'end')+'" font-size="13" font-weight="700" fill="#a07a2c" stroke="#fffdf9" stroke-width="4" paint-order="stroke">half of felt life: age '+half+'</text>'+
+    (inBonus?'':'<line x1="'+yx+'" x2="'+yx+'" y1="'+base+'" y2="'+yy+'" stroke="#2e7f93" stroke-width="2" stroke-dasharray="3 5"/>'+
+    '<circle cx="'+yx+'" cy="'+yy+'" r="20" fill="url(#gYou)"/><circle cx="'+yx+'" cy="'+yy+'" r="7" fill="#fff" stroke="#2e7f93" stroke-width="4"/>'+
+    '__YOULABEL__')+
+    [0,10,20,30,40,50,60,70,80,90,100].filter(a=>a<=L).map(a=>'<text x="'+px(a)+'" y="'+(base+24)+'" text-anchor="middle" font-size="13" fill="#6f6a60">'+a+'</text>').join('')+
+    '<text x="'+(W-14)+'" y="22" text-anchor="end" font-size="12" fill="#6f6a60">age in years</text>'+
+    '<text x="0" y="22" font-size="12" fill="#6f6a60">felt life lived</text>';
+  placeYou(yx,yy);
+}
+/* the "you" label takes the first slot (right, below, left, above) whose measured box touches no other label or the axis */
+function placeYou(yx,yy){
+  const svg=$('curve'), t='you: about '+Math.round(feltPct(Math.min(state.ageYears,state.lifespan),state.lifespan))+'%';
+  const taken=[...svg.querySelectorAll('text,circle')].map(n=>n.getBBox());
+  const el=document.createElementNS('http://www.w3.org/2000/svg','text');
+  el.setAttribute('font-size','13'); el.setAttribute('font-weight','800'); el.setAttribute('fill','#2e7f93'); el.setAttribute('stroke','#fffdf9'); el.setAttribute('stroke-width','4'); el.setAttribute('paint-order','stroke'); el.textContent=t;
+  const slots=[[yx+26,yy+5,'start'],[yx-26,yy+5,'end'],[yx,yy+40,'middle'],[yx,yy-32,'middle'],[yx-26,yy+40,'end'],[yx+26,yy+40,'start'],[yx-26,yy-32,'end']];
+  for(const [x,y,an] of slots){
+    el.setAttribute('x',x); el.setAttribute('y',y); el.setAttribute('text-anchor',an); svg.appendChild(el);
+    const b=el.getBBox();
+    const hit=b.x<0||b.x+b.width>620||b.y<0||b.y+b.height>300||taken.some(r=>b.x<r.x+r.width&&r.x<b.x+b.width&&b.y<r.y+r.height&&r.y<b.y+b.height);
+    if(!hit)return;
+  }
+  el.remove();
+}
 
 function compute(){
   const err=$('err'); err.textContent='';
@@ -496,34 +330,63 @@ function compute(){
   const left=T-state.livedWeeks;
   const pct=Math.round(100*state.livedWeeks/T);
   $('st-age').textContent='~'+state.ageYears;
-  $('st-lived').textContent=livedTotal.toLocaleString()+' / '+T.toLocaleString()+'*';
+  $('st-lived').textContent=inBonus?livedTotal.toLocaleString():livedTotal.toLocaleString()+' / '+T.toLocaleString()+'*';
   $('st-left').textContent=inBonus?('+'+bonus.toLocaleString()):('~'+left.toLocaleString());
-  $('st-left-label').textContent=inBonus?'bonus weeks lived':'weeks left, on this assumption';
+  $('st-left-label').textContent=inBonus?'extra weeks, beyond the plan':'gifts still waiting for you*';
+  $('st-lived-label').textContent=inBonus?'weeks you have already opened':'weeks you have already opened*';
   $('st-pct').textContent=pct+'%';
   $('leg-bonus').hidden=!inBonus;
-  render(lifespan+(inBonus?Math.ceil(bonus/WEEKS_PER_YEAR):0),livedTotal,inBonus?T:null);
+  const cols=lifespan+(inBonus?Math.ceil(bonus/WEEKS_PER_YEAR):0);
+  scene(livedTotal,T,inBonus?T:null,state.ageYears,cols);
 
-  /* felt-life progress curve by age */
+  /* felt-life progress by age */
   const L=lifespan;
   const demo=[10,20,30,40,50,60,70].filter(a=>a<L);
   $('bars').innerHTML=demo.map(a=>{
     const f=Math.round(feltPct(a,L));
-    return '<div class="bar"><span>age '+a+'</span><i style="width:'+f+'%"></i><em>'+f+'%</em></div>';
+    return '<div class="bar'+(a===demo.reduce((b,c)=>Math.abs(c-state.ageYears)<Math.abs(b-state.ageYears)?c:b)?' you':'')+'"><span>age '+a+'</span><i style="width:'+f+'%"></i><em>'+f+'%</em></div>';
   }).join('');
+  $('out').hidden=false;   /* shown before the curve is measured: a hidden chart has no text boxes */
+  curve(state.ageYears,L,inBonus);
 
   const feltNow=Math.round(feltPct(Math.min(state.ageYears,L),L));
   const halfAge=halfLifeAge(L);
   const article=/^(8\d|11|18)$/.test(String(L))?'an':'a';
   $('percep-you').textContent=inBonus
-    ? 'For you: at '+state.ageYears+' you have already lived past the whole of '+
-      article+' '+L+'-year life. All of its felt time is behind you, and every '+
-      'year since is a bonus the model never budgeted for.'
-    : 'For you: about '+feltNow+'% of the felt time of '+
-      article+' '+L+'-year life is already behind you at '+state.ageYears+', and the '+
-      'halfway point landed around age '+halfAge+'. A soft conceptual model, not '+
-      'settled science.';
+    ? 'For you: you have felt a whole '+article+' '+L+'-year life, and you are '+Math.floor(bonus/WEEKS_PER_YEAR)+' years into the extra part. The model has no chart for that part, so every new day is unearned time.'
+    : 'For you: by age '+state.ageYears+', about '+feltNow+'% of the felt time of '+article+' '+L+'-year life is behind you. New experiences are the lever: the model gives them the power to stretch what is left. A soft conceptual model, not settled science.';
+  /* the present line: counts a visitor can feel good about, all derived from the weeks lived */
+  const mornings=livedTotal*7, saturdays=livedTotal;
+  $('giftline').textContent='That is '+mornings.toLocaleString()+' mornings you woke up to and '+saturdays.toLocaleString()+' Saturdays in the bank. Week '+(livedTotal+1).toLocaleString()+' is in your hands right now.';
+  $('encourage').innerHTML=ENC_SVG+(inBonus
+    ? '<span class="enc-caps">Every day is a gift. That is why it is called the present.</span><span class="enc-script">You are '+Math.floor(bonus/WEEKS_PER_YEAR)+' years past the marker, and still here.</span><span class="enc-script">Everything since has been extra. Open today first.</span>'
+    : '<span class="enc-caps">Every day is a gift. That is why it is called the present.</span><span class="enc-script">'+left.toLocaleString()+' weeks are still wrapped, and one of them is this one.</span><span class="enc-script">Open today first.</span>');
+  $('out').hidden=false;
+}
+idle();
+$('go').addEventListener('click',compute);
+$('year').addEventListener('keydown',e=>{if(e.key==='Enter')compute()});
+$('lifespan').addEventListener('change',()=>{state.lifespan=parseInt($('lifespan').value,10);if($('out').hidden)ticksRow(state.lifespan);});
 
-  const encSvg=
+/* country list: one click sets the assumed lifespan */
+Object.keys(COUNTRIES).sort((x,y)=>x.localeCompare(y)).forEach(name=>{
+  const o=document.createElement('option'); o.value=name; o.textContent=name; $('country').appendChild(o);
+});
+$('country').addEventListener('change',()=>{
+  const name=$('country').value, src=$('src');
+  if(!name){src.hidden=true;return;}
+  const le=COUNTRIES[name];
+  let opt=$('lifespan').querySelector('option[data-country]');
+  if(!opt){opt=document.createElement('option');opt.setAttribute('data-country','');$('lifespan').appendChild(opt);}
+  const yrs=Math.round(le);
+  opt.value=yrs; opt.textContent=yrs+' years (life expectancy)'; $('lifespan').value=yrs;
+  src.hidden=false;
+  src.textContent=name+' life expectancy at birth: '+le+' years. Source: '+DATA_SOURCE+' (latest available year shown).';
+  if(!$('out').hidden)compute();
+});
+
+/* the gift artwork, hand-built shaded SVG: the takeaway line names a gift */
+const ENC_SVG=
     '<svg class="enc-icon" viewBox="0 0 96 96" aria-hidden="true">'+
     '<defs>'+
     '<radialGradient id="gfGlow" cx="0.5" cy="0.45" r="0.6">'+
@@ -578,42 +441,6 @@ function compute(){
     '<circle cx="31.5" cy="27.5" r="1" fill="#ffffff" opacity="0.7"/>'+
     '<circle cx="64.5" cy="27.5" r="1" fill="#ffffff" opacity="0.7"/>'+
     '</svg>';
-  const encLines=inBonus
-    ? '<span class="enc-caps">The days ahead are a gift.</span>'+
-      '<span class="enc-script">You are '+Math.floor(bonus/WEEKS_PER_YEAR)+
-      ' years past it, and still counting.</span>'+
-      '<span class="enc-script">Every bonus week is yours: spend it well.</span>'
-    : '<span class="enc-caps">The days ahead are a gift.</span>'+
-      '<span class="enc-script">Let purpose guide the moments.</span>'+
-      '<span class="enc-script">Every week is yours to design with intention.</span>';
-  $('encourage').innerHTML=encSvg+encLines;
-
-  $('out').hidden=false;
-}
-$('go').addEventListener('click',compute);
-
-/* country list: one click sets the assumed lifespan */
-Object.keys(COUNTRIES).sort((x,y)=>x.localeCompare(y)).forEach(name=>{
-  const o=document.createElement('option');
-  o.value=name; o.textContent=name;
-  $('country').appendChild(o);
-});
-$('country').addEventListener('change',()=>{
-  const name=$('country').value;
-  const src=$('src');
-  if(!name){src.hidden=true;return;}
-  const le=COUNTRIES[name];
-  let opt=$('lifespan').querySelector('option[data-country]');
-  if(!opt){opt=document.createElement('option');opt.setAttribute('data-country','');$('lifespan').appendChild(opt);}
-  const yrs=Math.round(le);
-  opt.value=yrs;
-  opt.textContent=yrs+' years (life expectancy)';
-  $('lifespan').value=yrs;
-  src.hidden=false;
-  src.textContent=name+' life expectancy at birth: '+le+' years. Source: '+DATA_SOURCE+
-    ' (latest available year shown).';
-  if(!$('out').hidden)compute();
-});
 </script>
 </body>
 </html>

@@ -1,41 +1,102 @@
 <!doctype html>
 <html lang="en">
+<!-- HKAI Chess Demo (apps/chess). A self-contained chess app for the portfolio site:
+     full rules (castling, en passant, promotion, check, mate and stalemate), a two
+     player shared-screen mode and a small built-in engine to play as Black.
+     2026-12-10 revamp: font-independent shaded SVG pieces, a promotion picker, a
+     game-over panel, a SAN move list, captured-piece trackers, undo in both modes,
+     board coordinates, feedback on illegal taps and the shared device preview bar.
+     No storage, no network: everything stays in this page. -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HKAI Chess Demo</title>
+  <script>/* the toggle bar class is set before first paint, so the 64px it adds does not shift the page */if(self===top&&!matchMedia('(hover: none) and (pointer: coarse)').matches)document.documentElement.classList.add('device-bar');</script>
+<link rel="stylesheet" href="../../assets/app-preview/preview.css?v=5">
   <link rel="stylesheet" href="styles.css">
+  <script src="../../assets/app-preview/preview.js?v=5" defer></script>
 </head>
 <body>
 <a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
-  <div id="menu" class="screen">
-    <h1>Chess Demo</h1>
-    <p class="sub">HKAI Academy — playable demos</p>
-    <div class="cards">
-      <button class="card" id="mode-pvp">
-        <span class="card-title">Two Players</span>
-        <span>Shared screen, full rules</span>
-      </button>
-      <button class="card" id="mode-ai">
-        <span class="card-title">Play vs AI</span>
-        <span>Built-in engine, you are White</span>
-      </button>
+
+<div id="menu" class="screen">
+  <div id="menu-pieces" aria-hidden="true"></div>
+  <h1>Chess Demo</h1>
+  <p class="sub">HKAI Academy. Full rules, two ways to play, nothing is saved.</p>
+  <div class="cards">
+    <button class="card" id="mode-pvp">
+      <span class="card-art" id="art-pvp" aria-hidden="true"></span>
+      <span class="card-title">Two players</span>
+      <span>Share one screen and take turns.</span>
+    </button>
+    <button class="card" id="mode-ai">
+      <span class="card-art" id="art-ai" aria-hidden="true"></span>
+      <span class="card-title">Play the engine</span>
+      <span>You take White. A small built-in engine replies as Black.</span>
+    </button>
+  </div>
+  <p class="footnote">A demo from the build labs: no account, no ads, nothing leaves your browser.</p>
+</div>
+
+<div id="game" class="screen" hidden>
+  <header id="topbar">
+    <button class="act" id="btn-menu">&lsaquo; Menu</button>
+    <span id="mode-label"></span>
+    <span id="status" role="status"></span>
+    <button class="act" id="btn-undo">Undo move</button>
+    <button class="act" id="btn-new">New game</button>
+  </header>
+  <div id="arena">
+    <div id="board-wrap">
+      <div id="board"></div>
+      <div id="coords" aria-hidden="true"></div>
+      <div id="promo" class="overlay" hidden>
+        <div class="modal">
+          <p class="modal-title">Promote the pawn</p>
+          <div id="promo-row"></div>
+          <p class="modal-hint">Pick a piece, or tap the board to cancel.</p>
+        </div>
+      </div>
+      <div id="gameover" class="overlay" hidden>
+        <div class="modal">
+          <p class="modal-title" id="go-title"></p>
+          <p class="modal-sub" id="go-sub"></p>
+          <div class="go-actions">
+            <button class="act primary" id="go-new">New game</button>
+            <button class="act" id="go-review">Review the board</button>
+          </div>
+        </div>
+      </div>
     </div>
+    <aside id="side">
+      <section class="pcard" id="card-b">
+        <div class="who">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="name">Black</span>
+          <span class="tag"></span>
+          <span class="mat"></span>
+        </div>
+        <div class="caps"></div>
+      </section>
+      <section class="pcard" id="card-w">
+        <div class="who">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="name">White</span>
+          <span class="tag"></span>
+          <span class="mat"></span>
+        </div>
+        <div class="caps"></div>
+      </section>
+      <section id="moves-card">
+        <p class="side-title">Moves</p>
+        <ol id="moves"></ol>
+      </section>
+    </aside>
   </div>
+</div>
 
-  <div id="game" class="screen" hidden>
-    <header>
-      <button class="act" id="btn-menu">&lsaquo; Menu</button>
-      <button class="act" id="btn-back" hidden>&lsaquo; Back</button>
-      <span id="mode-label"></span>
-      <span id="status"></span>
-      <button class="act" id="btn-new">New game</button>
-    </header>
-    <div id="board"></div>
-  </div>
-
-  <script src="app/rules.js"></script>
-  <script src="app/ai.js"></script>
-  <script src="app/ui.js"></script>
+<script src="app/rules.js"></script>
+<script src="app/ai.js"></script>
+<script src="app/ui.js"></script>
 </body>
 </html>

@@ -1,4 +1,8 @@
-/* demo-chess — menu + board styling. No frameworks. */
+/* HKAI Chess Demo — layout and board styling. No frameworks, no external fonts.
+   2026-12-10 revamp: sidebar with player cards, move list and overlays; mobile
+   stacking for the device preview frames; colours for the SVG piece set; a
+   tablet layout (min-width 768px, max-aspect-ratio 29/20) that fills iPad Pro
+   portrait and landscape with 48px controls and board-height side columns. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -7,72 +11,115 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #1e2126;
+  background: radial-gradient(1100px 700px at 50% -10%, #2b3140 0%, #20242b 55%, #1b1e24 100%) #20242b;
   color: #e8e8e8;
   font-family: "Segoe UI", system-ui, sans-serif;
 }
-.screen { width: min(92vw, 640px); text-align: center; }
+.screen { width: min(94vw, 700px); text-align: center; }
+#game { width: min(96vw, 960px); }
 
-/* menu */
-#menu h1 { margin: 24px 0 4px; font-size: 28px; }
-#menu .sub { margin: 0 0 28px; color: #9aa0a6; }
+/* ---------- menu ---------- */
+#menu h1 { margin: 18px 0 4px; font-size: 30px; letter-spacing: 0.01em; }
+#menu .sub { margin: 0 0 24px; color: #9aa3ad; }
+#menu-pieces { margin-top: 8px; display: flex; justify-content: center; gap: 2px; }
+#menu-pieces .pc { width: 46px; height: 46px; opacity: 0.92; }
 .cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
 .card {
-  width: 240px;
-  padding: 28px 20px;
+  width: 250px;
+  padding: 20px 20px 18px;
   background: #2a2e34;
   border: 1px solid #3a3f46;
-  border-radius: 12px;
+  border-radius: 14px;
   color: inherit;
   font: inherit;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
-.card:hover { border-color: #6ea8fe; background: #303640; }
+.card:hover { border-color: #6ea8fe; background: #30363f; transform: translateY(-2px); }
+.card:focus-visible, .act:focus-visible { outline: 2px solid #6ea8fe; outline-offset: 2px; }
+.card-art { height: 64px; display: flex; align-items: flex-end; gap: 10px; }
+.card-art .pc { width: 52px; height: 52px; }
 .card-title { font-size: 18px; font-weight: 600; }
-.card span:last-child { color: #9aa0a6; font-size: 13px; }
+.card span:last-child { color: #9aa3ad; font-size: 13px; line-height: 1.45; }
+.footnote { color: #78818c; font-size: 12px; margin: 22px 0 0; }
 
-/* game */
-#game header {
+/* ---------- top bar ---------- */
+#topbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   padding: 10px 4px;
   font-size: 14px;
 }
-#mode-label { color: #9aa0a6; white-space: nowrap; }
-#status { flex: 1; text-align: left; font-weight: 600; }
+#mode-label { color: #9aa3ad; white-space: nowrap; font-size: 13px; }
+#status { flex: 1; text-align: center; font-weight: 600; min-width: 130px; }
 button.act {
   background: #2a2e34;
   color: inherit;
   border: 1px solid #3a3f46;
-  border-radius: 8px;
-  padding: 6px 12px;
+  border-radius: 10px;
+  padding: 8px 14px;
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  min-height: 36px;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 button.act:hover { border-color: #6ea8fe; }
+button.act.primary { background: #3563b8; border-color: #3563b8; }
+button.act.primary:hover { background: #3f70cb; }
 button.act:disabled { opacity: 0.45; cursor: default; }
-button.act:disabled:hover { border-color: #3a3f46; }
+button.act:disabled:hover { border-color: #3a3f46; background: #2a2e34; }
 
-:root { --sq: min(11vmin, 68px); } /* fixed square cell size; glyphs scale from it */
+/* ---------- arena layout ---------- */
+#arena { display: flex; gap: 18px; justify-content: center; align-items: flex-start; }
+#side { display: flex; flex-direction: column; gap: 12px; width: 280px; flex: none; }
+
+/* ---------- board ---------- */
+:root { --sq: min(11.5vmin, 76px); }
+#board-wrap {
+  position: relative;
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
 #board {
   display: grid;
-  width: fit-content; /* shrink to the 8 fixed tracks — no empty strip right of h-file */
   grid-template-columns: repeat(8, var(--sq));
   grid-template-rows: repeat(8, var(--sq));
-  margin: 0 auto;
   border: 2px solid #3a3f46;
-  border-radius: 4px;
+  border-radius: 8px;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
 }
+#coords {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(8, var(--sq));
+  grid-template-rows: repeat(8, var(--sq));
+  pointer-events: none;
+}
+#coords span { grid-column: 1; grid-row: var(--r); align-self: start; padding: 3px 0 0 4px; }
+#coords .f { grid-column: var(--c); grid-row: 8; align-self: end; justify-self: end; padding: 0 4px 2px 0; }
+#coords span {
+  font-size: calc(var(--sq) * 0.17);
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0.9;
+}
+#coords .on-light { color: #b08155; }
+#coords .on-dark { color: #f0d9b5; }
+
 .sq {
   position: relative;
   width: var(--sq);
@@ -80,29 +127,228 @@ button.act:disabled:hover { border-color: #3a3f46; }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(var(--sq) * 0.75);
-  line-height: 1;
   cursor: pointer;
 }
 .sq.light { background: #f0d9b5; }
 .sq.dark { background: #b58863; }
-.sq.w { color: #fbfbfb; text-shadow: 0 0 1px #000, 0 1px 2px rgba(0, 0, 0, 0.6); }
-.sq.b { color: #1d1d1d; text-shadow: 0 0 1px rgba(255, 255, 255, 0.35); }
-.sq.last { box-shadow: inset 0 0 0 100px rgba(255, 213, 79, 0.28); }
+.sq.last { box-shadow: inset 0 0 0 100px rgba(255, 213, 79, 0.3); }
 .sq.sel { box-shadow: inset 0 0 0 3px #6ea8fe; }
 .sq.dot::after {
   content: "";
   position: absolute;
-  width: 30%;
-  height: 30%;
+  width: 28%;
+  height: 28%;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.35);
+  background: rgba(22, 18, 12, 0.28);
 }
 .sq.capture::after {
   content: "";
   position: absolute;
-  inset: 6%;
-  border: 3px solid rgba(220, 60, 60, 0.75);
+  inset: 5%;
+  border: 3px solid rgba(214, 64, 58, 0.8);
   border-radius: 50%;
 }
-.sq.check { box-shadow: inset 0 0 0 100px rgba(224, 70, 70, 0.35); }
+.sq.check { box-shadow: inset 0 0 0 100px rgba(224, 70, 70, 0.4); }
+.sq.deny { animation: deny-shake 0.28s ease; }
+@keyframes deny-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+/* ---------- SVG pieces ---------- */
+/* One symbol set serves both colours: the outline and detail strokes come from
+   custom properties, the body fill from the shared gradients in ui.js. */
+.pc { display: block; width: 84%; height: 84%; filter: drop-shadow(0 2px 2px rgba(10, 8, 4, 0.28)); }
+.pc.w { fill: url(#pc-w); --ps: #4a4436; --pd: #6b6353; }
+.pc.b { fill: url(#pc-b); --ps: #08090b; --pd: #b7bdc7; }
+
+/* ---------- player cards ---------- */
+.pcard {
+  background: #2a2e34;
+  border: 1px solid #3a3f46;
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 64px;
+}
+.pcard .who { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.pcard .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #4a5058; }
+#card-w .dot { box-shadow: 0 0 0 1px #565d66 inset; background: #e9e9ea; opacity: 0.45; }
+#card-b .dot { background: #26282c; box-shadow: 0 0 0 1px #565d66 inset; opacity: 0.45; }
+.pcard.turn .dot { opacity: 1; box-shadow: 0 0 8px 1px rgba(110, 168, 254, 0.7), 0 0 0 1px #565d66 inset; }
+.pcard.turn { border-color: #46586f; background: #2c323b; }
+.pcard .name { font-weight: 600; font-size: 14px; }
+.pcard .tag { color: #9aa3ad; font-size: 12px; }
+.pcard .mat { margin-left: auto; color: #d9a441; font-size: 12px; font-weight: 700; }
+.pcard .caps { display: flex; flex-wrap: wrap; align-items: center; min-height: 22px; }
+.pcard .caps .pc { width: 21px; height: 21px; margin-right: 1px; opacity: 0.85; }
+.pcard .tag i {
+  display: inline-block;
+  width: 4px; height: 4px; margin-left: 3px;
+  border-radius: 50%;
+  background: #9aa3ad;
+  animation: pulse 1s infinite ease-in-out;
+}
+.pcard .tag i:nth-of-type(2) { animation-delay: 0.15s; }
+.pcard .tag i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes pulse { 0%, 100% { opacity: 0.25; } 45% { opacity: 1; } }
+
+/* ---------- move list ---------- */
+#moves-card {
+  background: #2a2e34;
+  border: 1px solid #3a3f46;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+}
+.side-title { margin: 0; color: #9aa3ad; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+#moves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 34px 1fr 1fr;
+  gap: 2px 4px;
+  align-content: start;
+  overflow-y: auto;
+  max-height: 240px;
+  font-size: 13px;
+  text-align: left;
+}
+#moves li { display: contents; }
+#moves .mn { color: #78818c; font-variant-numeric: tabular-nums; padding: 3px 4px; }
+#moves .mv { padding: 3px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+#moves .mv.cur { background: #3563b8; color: #fff; font-weight: 600; }
+#moves .empty { grid-column: 1 / -1; color: #6b7480; font-size: 12px; padding: 6px 2px; }
+
+/* ---------- overlays (promotion, game over) ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgba(14, 16, 20, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+.modal {
+  background: #2b303a;
+  border: 1px solid #454c56;
+  border-radius: 14px;
+  padding: 18px 22px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  max-width: 86%;
+}
+.modal-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.modal-sub { margin: 0 0 6px; color: #9aa3ad; font-size: 14px; }
+.modal-hint { margin: 10px 0 0; color: #78818c; font-size: 12px; }
+#promo-row { display: flex; gap: 10px; margin-top: 10px; }
+#promo-row button {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 1px solid #454c56;
+  background: #343a45;
+  cursor: pointer;
+  padding: 6px;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+#promo-row button:hover { border-color: #6ea8fe; transform: translateY(-2px); }
+#promo-row .pc { width: 100%; height: 100%; }
+.go-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: center; }
+
+/* ---------- narrow screens (iPhone frame and phones) ---------- */
+@media (max-width: 719px) {
+  body { align-items: flex-start; }
+  /* clear the fixed back-to-projects chip that every app carries */
+  #menu, #game { margin-top: 52px; }
+  #game { width: 100%; padding: 0 8px 14px; }
+  #menu { width: min(94vw, 420px); }
+  #arena { flex-direction: column; align-items: center; gap: 10px; }
+  #side { display: contents; }
+  #card-b { order: -3; }
+  #board-wrap { order: -2; }
+  #card-w { order: -1; }
+  #moves-card { order: 0; width: 100%; min-height: 0; }
+  #moves { max-height: 150px; }
+  .pcard { width: 100%; padding: 8px 12px; min-height: 56px; }
+  #mode-label { display: none; }
+  #status { text-align: left; font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topbar { gap: 6px; padding: 8px 2px; flex-wrap: wrap; }
+  button.act { padding: 6px 9px; font-size: 11px; min-height: 34px; }
+  .card { width: min(100%, 250px); }
+}
+
+/* ---------- narrow desktop widths: shrink squares so board + sidebar never overflow ---------- */
+@media (min-width: 720px) {
+  :root { --sq: min(11.5vmin, 76px, calc((100vw - 330px) / 8)); }
+}
+
+/* ---------- tablet: iPad Pro portrait (1032x1376) and landscape (1376x1032).
+     Aspect 29/20 = 1.45 sits between iPad landscape (1.33) and desktop
+     1280x800 (1.6), so desktops keep the unchanged desktop layout. ---------- */
+@media (min-width: 768px) and (max-aspect-ratio: 29/20) {
+  body { align-items: stretch; }
+  #menu { align-self: center; width: min(94vw, 860px); }
+  #menu h1 { font-size: 42px; margin: 28px 0 6px; }
+  #menu .sub { font-size: 18px; margin-bottom: 36px; }
+  #menu-pieces { margin-top: 20px; gap: 4px; }
+  #menu-pieces .pc { width: 58px; height: 58px; }
+  .cards { gap: 24px; }
+  .card { width: 330px; padding: 30px 26px; border-radius: 18px; }
+  .card-art { height: 88px; }
+  .card-art .pc { width: 70px; height: 70px; }
+  .card-title { font-size: 22px; }
+  .card span:last-child { font-size: 15px; }
+  .footnote { font-size: 14px; margin-top: 30px; }
+
+  #game {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: auto;
+    /* top padding clears the fixed back-to-projects chip (10px to 42px) */
+    padding: 48px clamp(16px, 2.5vw, 26px) 26px;
+  }
+  #topbar { padding: 12px 6px; font-size: 17px; gap: 14px; }
+  #mode-label { font-size: 15px; }
+  #status { font-size: 19px; }
+  button.act { font-size: 16px; padding: 12px 20px; min-height: 48px; border-radius: 12px; }
+  #arena { margin: auto 0; align-items: flex-start; gap: clamp(16px, 2.5vw, 26px); }
+  #side { width: clamp(300px, 32vw, 344px); height: calc(8 * var(--sq) + 4px); }
+  .pcard { padding: 14px 18px; min-height: 84px; gap: 8px; border-radius: 14px; }
+  .pcard .name { font-size: 18px; }
+  .pcard .tag { font-size: 14px; }
+  .pcard .mat { font-size: 14px; }
+  .pcard .caps { min-height: 26px; }
+  .pcard .caps .pc { width: 26px; height: 26px; }
+  #moves-card { flex: 1; min-height: 0; border-radius: 14px; padding: 14px 16px; }
+  .side-title { font-size: 13px; }
+  #moves { flex: 1; max-height: none; font-size: 16px; grid-template-columns: 44px 1fr 1fr; }
+  #moves .mn { padding: 7px 6px; font-size: 14px; }
+  #moves .mv { padding: 7px 12px; }
+  .modal { padding: 24px 28px; border-radius: 18px; }
+  .modal-title { font-size: 22px; }
+  .modal-sub { font-size: 16px; }
+  .modal-hint { font-size: 14px; }
+  #promo-row { gap: 14px; margin-top: 14px; }
+  #promo-row button { width: 74px; height: 74px; border-radius: 14px; }
+  .go-actions { gap: 14px; }
+}
+@media (min-width: 768px) and (max-aspect-ratio: 29/20) and (orientation: portrait) {
+  :root { --sq: min(9.5vmin, 80px, calc((100vw - 408px) / 8)); }
+  #side { width: 320px; }
+}
+@media (min-width: 768px) and (max-aspect-ratio: 29/20) and (orientation: landscape) {
+  :root { --sq: min(10.2vmin, 102px, calc((100vw - 422px) / 8)); }
+  #side { width: 344px; }
+}

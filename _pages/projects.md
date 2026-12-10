@@ -96,6 +96,8 @@ _styles: >-
       <img
         class="project-shot"
         src="{{ '/assets/img/projects/camera-vital-signs.webp' | relative_url }}"
+        fetchpriority="high"
+        decoding="async"
         style="object-position: center"
         alt="Illustration of a camera lens facing a profile, with a glowing waveform travelling from the cheek to the lens"
         width="1200"
@@ -168,7 +170,7 @@ _styles: >-
       <img
         class="project-shot"
         src="{{ '/assets/img/projects/life-weeks.webp' | relative_url }}"
-        alt="The river of life scene in Life in weeks, with a row of week statistics above it"
+        alt="The Kuala Lumpur skyline at dusk in Life in weeks, with a lantern boat on the river and a row of week statistics below"
         width="900"
         height="600"
         loading="lazy"
@@ -180,8 +182,8 @@ _styles: >-
         <a href="{{ '/apps/life-weeks/' | relative_url }}">Life in weeks</a>
       </h3>
       <p class="project-desc">
-        A life drawn as a river. Built around a published model of why the years feel
-        faster as we age. Enter a year and read your own.
+        Every day is a gift, which is why they call it the present. Count the weeks you have already opened
+        and the ones still waiting, on a river through Kuala Lumpur. Enter a year and read your own.
       </p>
       <a class="project-open" href="{{ '/apps/life-weeks/' | relative_url }}">Open app →</a>
     </div>
@@ -202,7 +204,7 @@ _styles: >-
     <div class="project-body">
       <span class="project-tag">Game engine</span>
       <h3 class="project-title"><a href="{{ '/apps/chess/' | relative_url }}">Chess</a></h3>
-      <p class="project-desc">Full chess rules with a built-in engine, in two player and vs AI modes.</p>
+      <p class="project-desc">Full chess rules, shaded pieces and a move list, in two player and vs engine modes.</p>
       <a class="project-open" href="{{ '/apps/chess/' | relative_url }}">Open app →</a>
     </div>
   </article>
@@ -212,17 +214,17 @@ _styles: >-
   <img
         class="project-shot"
         src="{{ '/assets/img/projects/maze-game.webp' | relative_url }}"
-        alt="The maze game screen with a maze, move controls and three commands for the agent"
+        alt="The Lantern Maze: a dark board with raised blue walls, glowing lanterns, a waving exit flag and a player carrying a light"
         width="900"
-        height="631"
+        height="600"
         loading="lazy"
       >
     </div>
     <div class="project-body">
-      <span class="project-tag">Agent design</span>
-      <h3 class="project-title"><a href="{{ '/apps/maze-game/' | relative_url }}">Maze game</a></h3>
+      <span class="project-tag">Game</span>
+      <h3 class="project-title"><a href="{{ '/apps/maze-game/' | relative_url }}">Lantern Maze</a></h3>
       <p class="project-desc">
-        Direct a scripted agent to rebuild the level, then test its work by playing it.
+        A new maze on every visit. Carry your light to the gate, collect three lanterns, and share the maze code.
       </p>
       <a class="project-open" href="{{ '/apps/maze-game/' | relative_url }}">Open app →</a>
     </div>
@@ -233,7 +235,7 @@ _styles: >-
   <img
         class="project-shot"
         src="{{ '/assets/img/projects/calculator-with-a-memory.webp' | relative_url }}"
-        alt="A phone screen showing the calculator with its number pad"
+        alt="The calculator with its number pad, display and mascot"
         width="456"
         height="766"
         loading="lazy"
@@ -245,8 +247,8 @@ _styles: >-
         <a href="{{ '/apps/calculator-with-a-memory/' | relative_url }}">Calculator with a memory</a>
       </h3>
       <p class="project-desc">
-        A maths calculator that keeps a running memory of every sum, so each button does
-        the same thing every time.
+        A friendly pocket calculator where every answer lands in a page-only memory you can
+        reuse, remove or clear.
       </p>
       <a class="project-open" href="{{ '/apps/calculator-with-a-memory/' | relative_url }}">Open app →</a>
     </div>
@@ -257,7 +259,7 @@ _styles: >-
   <img
         class="project-shot"
         src="{{ '/assets/img/projects/word-trainer.webp' | relative_url }}"
-        alt="A phone screen showing the word trainer quiz"
+        alt="A flip card showing the word paragraph"
         width="456"
         height="766"
         loading="lazy"
@@ -268,7 +270,7 @@ _styles: >-
       <h3 class="project-title">
         <a href="{{ '/apps/word-trainer/' | relative_url }}">Word trainer</a>
       </h3>
-      <p class="project-desc">Flip cards, quizzes and a growing word bank for a class vocabulary list.</p>
+      <p class="project-desc">Flip cards that ask know it or not yet, a shuffled quiz with typed recall, and a word bank that grows while the page is open.</p>
       <a class="project-open" href="{{ '/apps/word-trainer/' | relative_url }}">Open app →</a>
     </div>
   </article>
@@ -278,7 +280,7 @@ _styles: >-
   <img
         class="project-shot"
         src="{{ '/assets/img/projects/gratitude-journal.webp' | relative_url }}"
-        alt="A phone screen showing the gratitude journal"
+        alt="The gratitude journal write box, garden and calendar"
         width="456"
         height="766"
         loading="lazy"
@@ -289,7 +291,7 @@ _styles: >-
       <h3 class="project-title">
         <a href="{{ '/apps/gratitude-journal/' | relative_url }}">Gratitude journal</a>
       </h3>
-      <p class="project-desc">One good line a day, with streaks and stars to keep the habit going.</p>
+      <p class="project-desc">One good line a day, a garden of sprouts and gentle streaks to keep the habit going.</p>
       <a class="project-open" href="{{ '/apps/gratitude-journal/' | relative_url }}">Open app →</a>
     </div>
   </article>
@@ -299,7 +301,7 @@ _styles: >-
   <img
         class="project-shot"
         src="{{ '/assets/img/projects/family-chore-chart.webp' | relative_url }}"
-        alt="A tablet screen showing the weekly family chore chart"
+        alt="The weekly chore board with a day column for each weekday"
         width="900"
         height="609"
         loading="lazy"
@@ -310,7 +312,7 @@ _styles: >-
       <h3 class="project-title">
         <a href="{{ '/apps/family-chore-chart/' | relative_url }}">Family chore chart</a>
       </h3>
-      <p class="project-desc">A weekly chore chart the whole family can tick off together.</p>
+      <p class="project-desc">A weekly chore board the whole family ticks off together: tap a chore when it is done, untick mistakes, start a fresh week.</p>
       <a class="project-open" href="{{ '/apps/family-chore-chart/' | relative_url }}">Open app →</a>
     </div>
   </article>

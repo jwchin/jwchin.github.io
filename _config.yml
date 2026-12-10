@@ -372,12 +372,14 @@ scholar:
   query: "@*"
   group_by: year
   group_order: descending
+  sort_by: year # newest first everywhere, including the selected papers on the about page
+  order: descending
 
 # Display different badges withs stats for your publications
 # Customize badge behavior in _layouts/bib.liquid
 enable_publication_badges:
-  altmetric: true # Altmetric badge (Customization options: https://badge-docs.altmetric.com/index.html)
-  dimensions: true # Dimensions badge (Customization options: https://badge.dimensions.ai/)
+  altmetric: false # Altmetric badge (Customization options: https://badge-docs.altmetric.com/index.html). Off: no entry uses it, the script only slowed every page
+  dimensions: false # Dimensions badge (Customization options: https://badge.dimensions.ai/). Off: no entry uses it, the script only slowed every page
   google_scholar: true # Google Scholar badge (https://scholar.google.com/intl/en/scholar/citations.html)
   inspirehep: true # Inspire HEP badge (https://help.inspirehep.net/knowledge-base/citation-metrics/)
 
@@ -469,7 +471,7 @@ enable_google_verification: false # enables google site verification
 enable_bing_verification: false # enables bing site verification
 enable_cookie_consent: false # enables GDPR-compliant cookie consent dialog (https://github.com/orestbida/cookieconsent)
 enable_masonry: true # enables automatic project cards arrangement
-enable_math: true # enables math typesetting (uses MathJax)
+enable_math: false # enables math typesetting (uses MathJax). Off: no page uses math, the 200 KB script only slowed every page
 enable_tooltips: false # enables automatic tooltip links generated for each section titles on pages and posts
 enable_darkmode: true # enables switching between light/dark modes
 enable_navbar_social: false # enables displaying social links in the navbar on the about page
@@ -496,10 +498,13 @@ third_party_libraries:
       js: "https://cdn.jsdelivr.net/npm/bootstrap-table@{{version}}/dist/bootstrap-table.min.js"
     version: "1.22.4"
   fontawesome:
+    # Self-hosted slim build (2026-12-10): the site used 13 icons out of a 220 KB font pair loaded from a CDN.
+    # bin/build-fontawesome.py regenerates assets/fontawesome/ from the CDN files named by `version`.
+    # No integrity hash: the file is ours and changes when the icon list changes.
     integrity:
-      css: "sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c="
+      css:
     url:
-      css: "https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@{{version}}/css/all.min.css"
+      css: "/assets/fontawesome/al-icons.min.css"
     version: "7.2.0"
   academicons:
     integrity:

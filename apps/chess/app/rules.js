@@ -1,6 +1,8 @@
-// Chess rules engine — pure logic, no DOM. Board = Array(64), index 0 = a8,
-// row-major; white pieces are uppercase two-char strings ('wP', 'bK', ...).
-// Classic script + Node compatible; no dependencies.
+// HKAI Chess Demo (apps/chess) — rules engine. Pure logic, no DOM.
+// Board = Array(64), index 0 = a8, row-major; pieces are two-char strings
+// ('wP', 'bK', ...). Classic script + Node compatible; no dependencies.
+// 2026-12-10 revamp: added san() so the UI can show a proper move list
+// (piece letters, disambiguation, capture x, promotion, O-O, + and #).
 (function (global) {
   'use strict';
 
@@ -223,6 +225,38 @@
     return inCheck ? 'check' : 'playing';
   }
 
+  // SAN for a legal move in `state` (side to move is the mover). The move is
+  // made and unmade internally, so `state` is unchanged on return.
+  function san(state, m) {
+    if (m.castle) return m.castle === 'K' ? 'O-O' : 'O-O-O';
+    const piece = state.board[m.from];
+    const t = typeOf(piece);
+    const isCapture = Boolean(state.board[m.to]) || (t === 'P' && m.to === state.ep && !state.board[m.to]);
+    let out;
+    if (t === 'P') {
+      out = isCapture ? FILES[fileOf(m.from)] + 'x' + sqName(m.to) : sqName(m.to);
+      if (m.promo) out += '=' + m.promo.toUpperCase();
+    } else {
+      out = t;
+      const rivals = genMoves(state).filter(
+        (x) => x.to === m.to && x.from !== m.from && typeOf(state.board[x.from]) === t
+      );
+      if (rivals.length) {
+        if (!rivals.some((x) => fileOf(x.from) === fileOf(m.from))) out += FILES[fileOf(m.from)];
+        else if (!rivals.some((x) => rankOf(x.from) === rankOf(m.from))) out += 8 - rankOf(m.from);
+        else out += sqName(m.from);
+      }
+      if (isCapture) out += 'x';
+      out += sqName(m.to);
+    }
+    const undo = makeMove(state, m);
+    const st = gameStatus(state);
+    if (st === 'checkmate') out += '#';
+    else if (st === 'check') out += '+';
+    unmakeMove(state, m, undo);
+    return out;
+  }
+
   // Node-count test helper (chessprogramming.org reference counts).
   function perft(state, depth) {
     if (depth === 0) return 1;
@@ -235,7 +269,7 @@
     return n;
   }
 
-  const api = { initialState, parseFEN, genMoves, makeMove, unmakeMove, gameStatus, perft, isAttacked, kingSq, sqName, colorOf, typeOf };
+  const api = { initialState, parseFEN, genMoves, makeMove, unmakeMove, gameStatus, perft, isAttacked, kingSq, sqName, san, colorOf, typeOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ChessRules = api;
 })(typeof window !== 'undefined' ? window : globalThis);

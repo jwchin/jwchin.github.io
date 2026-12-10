@@ -1,5 +1,8 @@
-// Built-in chess AI: negamax + alpha-beta over the shared rules engine,
-// material + piece-square evaluation, fixed depth. No dependencies.
+// HKAI Chess Demo (apps/chess) — built-in engine: negamax + alpha-beta over the
+// shared rules engine, material + piece-square evaluation, fixed depth. It is a
+// small scripted opponent, not a strong AI. No dependencies.
+// 2026-12-10 revamp: no behaviour change; the UI now paces its replies and the
+// engine's moves appear in the new SAN move list.
 (function (global) {
   'use strict';
   const R = typeof require !== 'undefined' ? require('./rules.js') : global.ChessRules;

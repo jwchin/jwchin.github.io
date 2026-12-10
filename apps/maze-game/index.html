@@ -3,335 +3,444 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maze game — MVP mock-up (presentation · iPad)</title>
-<!-- Presentation edition — nick's version, 2026-11-24. Polished counterpart of the school maze
-     game (research.md demo row 6): the literal P4 EDB booklet project "Creating a Maze Game",
-     built our way — the child dictates changes, the AI agent types them, and the plan → edit →
-     run → test loop is shown for every change. Play with the pad or arrow keys; ask the agent
-     for one of three dictated changes; each change swaps to a harder hand-designed maze and is
-     logged in the build journey (the portfolio story). Rules-only game, no AI inside the maze
-     itself — the AI is the builder, and every change is a child's decision. Still a MOCK:
-     in-memory state, three fixed mazes, deterministic agent lines, offline, opens straight from
-     the file. NOT canonical until the build-course-proposal is accepted. -->
+<title>Lantern Maze · a new maze on every visit</title>
+<link rel="stylesheet" href="../../assets/app-preview/preview.css?v=5">
+<script>/* the toggle bar class is set before first paint, so the 64px it adds does not shift the page */if(self===top&&!matchMedia('(hover: none) and (pointer: coarse)').matches)document.documentElement.classList.add('device-bar');</script>
+<script src="../../assets/app-preview/preview.js?v=5" defer></script>
 <style>
   :root{
-    /* games palette: warm rust accent · high-contrast neutrals */
-    --bg:#FAF7F4; --card:#FFFFFF;
-    --ink:#241D19; --muted:#7A6E66; --line:#E6DDD6;
-    --soft:#F1EAE4; --rust:#B4552D; --rust-soft:#F6E7DE; --ok:#256B46;
+    --paper:#f7f3ec; --card:#fffdf9; --ink:#231f1a; --muted:#6f6a60; --line:#e6dfd3;
+    --lamp:#f2b45c; --rust:#b4552d; --teal:#2e7f93; --gold:#d9a441; --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
   }
   *{box-sizing:border-box}
-  body{margin:0; min-height:100vh; display:grid; place-items:center; padding:26px 14px 30px;
-    font-family:Outfit,ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.45;
-    background:#fff}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  [hidden]{display:none!important}
+  .back{position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;
+    background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18)}
+  .back:hover{color:#111}
+  main{max-width:1120px;margin:0 auto;padding:22px 20px 30px}
 
-  /* ---- iPad frame (landscape) ---- */
-  .device{width:min(920px,97vw); background:#0d0d10; border-radius:34px; padding:12px; position:relative;
-    box-shadow:0 30px 70px rgba(36,29,25,.32), 0 4px 14px rgba(36,29,25,.2), inset 0 0 0 2.5px #2c2c32}
-  .screen{background:var(--bg); border-radius:22px; overflow:hidden; height:min(620px,82vh); display:flex; flex-direction:column; position:relative}
-  .sbar{flex:none; height:40px; position:relative; display:flex; align-items:center; justify-content:space-between;
-    padding:10px 26px 0; color:var(--ink)}
-  .sbar .time{font-size:13px; font-weight:800; letter-spacing:.02em}
-  .sbar svg{display:block}
-  .navbar{flex:none; display:flex; align-items:center; gap:14px; padding:4px 22px 10px}
-  .navbar h1{margin:0; font-size:18px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
-  .navbar .lvl{font-size:12px; font-weight:700; color:var(--muted)}
-  .navbar .spacer{flex:1}
-  .reset{font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; border:1.5px solid var(--ink);
-    background:var(--card); color:var(--ink); border-radius:99px; padding:7px 16px}
-  .reset:hover{background:var(--soft)}
-  .caption{max-width:640px; margin:16px auto 0; text-align:center; font-size:12px; color:#7a716b; line-height:1.5}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:16px}
+  .kick{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--rust)}
+  h1{margin:0;font:400 clamp(30px,4.2vw,44px)/1.05 var(--serif);letter-spacing:-.01em}
+  .sub{margin:8px 0 0;color:var(--muted);max-width:52ch}
+  .goals{display:flex;gap:8px;flex-wrap:wrap}
+  .goal{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;color:var(--muted);background:var(--card);border:1.5px solid var(--line);
+    border-radius:999px;padding:7px 13px 7px 9px;transition:color .25s ease,border-color .25s ease,background .25s ease}
+  .goal i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;transition:background .25s ease,border-color .25s ease}
+  .goal.done{color:var(--ink);border-color:var(--gold);background:#fff7e3}
+  .goal.done i{background:var(--gold);border-color:#b9821f;box-shadow:inset 0 -4px 0 rgba(0,0,0,.14)}
 
-  .hbar{flex:none; height:20px; display:grid; place-items:center}
-  .hbar i{width:140px; height:5px; border-radius:3px; background:rgba(36,29,25,.28)}
+  .play{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:18px;align-items:start}
+  .boardwrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;
+    box-shadow:0 18px 44px rgba(35,31,26,.14)}
+  canvas{display:block;width:100%;border-radius:12px;touch-action:none;outline:none}
+  canvas:focus-visible{box-shadow:0 0 0 3px var(--gold)}
 
-  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px 16px}
-  .panelsub{font-size:12px; color:var(--muted); margin:0 0 12px}
-  .cols{display:grid; grid-template-columns:1fr 300px; gap:12px; align-items:start; padding:2px 22px 12px}
-  @media (max-width:720px){
-    body{padding:14px 8px}
-    .device{width:min(920px, calc(100vw - 24px))}
-    .screen{height:auto; min-height:92vh}
-    .cols{grid-template-columns:1fr; padding:2px 18px 12px}
-    .boardwrap{flex-wrap:wrap; justify-content:center}
-    .card{padding:12px}
+  .win{position:absolute;inset:12px;border-radius:12px;display:grid;place-items:center;background:rgba(14,24,33,.74);backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);animation:rise .45s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .winbox{text-align:center;color:#fff;padding:18px;max-width:360px}
+  .winbox .stars{display:flex;justify-content:center;gap:10px;margin:0 0 12px}
+  .winbox .stars i{width:34px;height:34px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    background:rgba(255,255,255,.16);transform:scale(0)}
+  .winbox .stars i.on{background:linear-gradient(180deg,#ffe3a3,#f2b45c);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+  .winbox .stars i.on:nth-child(2){animation-delay:.14s}.winbox .stars i.on:nth-child(3){animation-delay:.28s}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+  .winbox h2{margin:0 0 6px;font:400 30px/1.1 var(--serif);color:#fff}
+  .winbox p{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:.95rem}
+  .winbox .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+  .panel{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  label{font-weight:700;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+  select,input[type=text]{font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fff;
+    color:var(--ink);width:100%;height:44px}
+  select:focus,input:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+  .meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .meter div{text-align:center;background:var(--paper);border-radius:12px;padding:10px 4px}
+  .meter b{display:block;font:400 24px/1.1 var(--serif);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .meter span{display:block;font-size:.72rem;color:var(--muted);margin-top:3px}
+  button{font:inherit;font-size:15px;font-weight:800;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:999px;height:44px;
+    padding:0 18px;cursor:pointer;transition:background .15s ease,transform .12s ease}
+  button:hover{background:var(--paper)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--ink);color:#fff}
+  button.primary:hover{background:#000}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .coderow{display:flex;gap:8px}
+  .coderow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+  .coderow button{padding:0 14px}
+  .note{color:var(--muted);font-size:.86rem;margin:0}
+  .kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:.78rem;background:#fff}
+
+  .dpad{display:none;grid-template-columns:repeat(3,56px);grid-auto-rows:50px;gap:6px;justify-content:center}
+  .dpad button{height:50px;border-radius:12px;font-size:18px;padding:0}
+  .dpad .blank{border:none;background:transparent;pointer-events:none}
+  @media (hover:none) and (pointer:coarse){.dpad{display:grid}.keysonly{display:none}}
+  footer{max-width:1120px;margin:0 auto;padding:0 20px 48px;color:var(--muted);font-size:.85rem}
+
+  @media (max-width:880px){
+    .play{grid-template-columns:minmax(0,1fr)}
+    .top{align-items:flex-start}
   }
-
-  /* ---- maze board ---- */
-  .boardwrap{display:flex; gap:14px; align-items:flex-start}
-  .board{display:grid; grid-template-columns:repeat(13,25px); grid-auto-rows:25px; gap:2px; flex:none}
-  .cell{border-radius:6px; background:var(--soft)}
-  .cell.w{background:var(--ink)}
-  .cell.g{background:var(--rust-soft); display:grid; place-items:center; font-size:15px; color:var(--rust)}
-  .player{background:var(--rust); border-radius:8px; transition:transform .12s ease; position:relative}
-  .player::after{content:''; position:absolute; inset:7px; border-radius:50%; background:#fff}
-  @media (prefers-reduced-motion:reduce){.player{transition:none}}
-
-  .playcol{display:flex; flex-direction:column; align-items:center; gap:12px}
-  .status{font-size:13px; font-weight:800; color:var(--ink); text-align:center; min-height:20px}
-  .status.win{color:var(--ok)}
-  .dpad{display:grid; grid-template-columns:repeat(3,40px); grid-auto-rows:40px; gap:6px}
-  .dpad button{font:inherit; font-size:17px; font-weight:800; cursor:pointer; border:1.5px solid var(--line);
-    background:var(--card); color:var(--ink); border-radius:10px}
-  .dpad button:hover{background:var(--soft)}
-  .dpad .blank{border:none; background:transparent; cursor:default}
-  .keyshint{font-size:11px; color:var(--muted); text-align:center}
-
-  /* ---- direct the AI ---- */
-  .chips{display:flex; flex-direction:column; gap:8px}
-  .chip{font:inherit; font-size:12.5px; font-weight:700; text-align:left; cursor:pointer;
-    border:1.5px solid var(--rust); background:var(--card); color:var(--rust); border-radius:10px; padding:9px 12px}
-  .chip:hover{background:var(--rust-soft)}
-  .chip:disabled{border-color:var(--line); color:var(--muted); background:var(--soft); cursor:default; text-decoration:line-through}
-  .agent{margin-top:12px; border-top:1px dashed var(--line); padding-top:12px}
-  .agstep{display:flex; gap:8px; font-size:12px; color:var(--muted); margin-bottom:6px; opacity:0}
-  .agstep b{color:var(--ink); flex:none; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
-    background:var(--soft); border-radius:6px; padding:2px 7px; height:fit-content}
-  .agstep.show{opacity:1}
-  @media (prefers-reduced-motion:reduce){.agstep{transition:none}}
-  .journey{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px}
-  .journey h3{font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
-  .jrow{font-size:11.5px; color:var(--ink); padding:4px 0; border-bottom:1px solid var(--soft)}
-  .jrow:last-child{border-bottom:none}
-  .jrow .n{display:inline-block; width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%;
-    background:var(--rust); color:#fff; font-size:10px; font-weight:800; margin-right:6px}
-  .honest{margin-top:10px; font-size:11px; color:var(--muted)}
-  .honest b{color:var(--ink)}
+  @media (max-width:600px){
+    main{padding:16px 12px 24px}
+    .boardwrap{padding:8px;border-radius:16px}.win{inset:8px}
+    .card{padding:14px}
+    .winbox h2{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){.win,.winbox .stars i{animation:none;transform:none}}
 </style>
 </head>
 <body>
-<a href="../../projects/" style="position:fixed;top:10px;left:10px;z-index:9999;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;text-decoration:none;background:rgba(255,255,255,0.85);padding:5px 12px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,0.18);" onmouseover="this.style.color='#111'" onmouseout="this.style.color='#555'">&#8249; Projects</a>
+<a class="back" href="../../projects/">&#8249; Projects</a>
 
-  <div class="device">
-    <div class="screen">
-      <div class="sbar">
-        <span class="time">9:41</span>
-        <svg width="72" height="14" viewBox="0 0 72 14" aria-hidden="true">
-          <rect x="0" y="9" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="4.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="2.5" width="3" height="10.5" rx="1" fill="currentColor"/>
-          <path d="M23 6.2 a9 9 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M25.6 9 a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="29" cy="11.6" r="1.5" fill="currentColor"/>
-          <rect x="45" y="3" width="21" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
-          <rect x="46.8" y="4.8" width="14" height="5.4" rx="1.6" fill="currentColor"/>
-          <path d="M67.6 5.5 v4 a2.2 2.2 0 0 0 0 -4" fill="currentColor"/>
-        </svg>
-      </div>
-      <div class="navbar">
-        <h1>Maze game</h1>
-        <span class="lvl" id="lvlname">Level 1 · the school maze</span>
-        <span class="spacer"></span>
-        <button class="reset" id="reset">Start over</button>
-      </div>
-
-      <div class="cols">
-        <!-- board -->
-        <div class="card">
-          <p class="panelsub">The same maze game schools build in P4 — but here your child directs, and the AI agent types.</p>
-          <div class="boardwrap">
-            <div class="board" id="board" aria-label="Maze board"></div>
-            <div class="playcol">
-              <div class="status" id="status">Reach the flag.</div>
-              <div class="dpad">
-                <button class="blank" disabled></button>
-                <button data-mv="0,-1" aria-label="Move up">▲</button>
-                <button class="blank" disabled></button>
-                <button data-mv="-1,0" aria-label="Move left">◀</button>
-                <button class="blank" disabled></button>
-                <button data-mv="1,0" aria-label="Move right">▶</button>
-                <button class="blank" disabled></button>
-                <button data-mv="0,1" aria-label="Move down">▼</button>
-                <button class="blank" disabled></button>
-              </div>
-              <div class="keyshint">or use the arrow keys</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- direct the AI -->
-        <div>
-          <div class="card">
-            <p class="panelsub" style="font-weight:800;color:var(--ink)">Direct the AI</p>
-            <p class="panelsub">Tell the agent what to change. Watch it plan, edit, run — then you test by playing.</p>
-            <div class="chips">
-              <button class="chip" data-chg="0">“Put a wall in the long top corridor.”</button>
-              <button class="chip" data-chg="1">“Make it twisty — add dead ends.”</button>
-              <button class="chip" data-chg="2">“Move the flag to the far corner.”</button>
-            </div>
-            <div class="agent" id="agent">
-              <div class="agstep"><b>Plan</b><span id="ag-plan"></span></div>
-              <div class="agstep"><b>Edit</b><span id="ag-edit"></span></div>
-              <div class="agstep"><b>Run</b><span id="ag-run"></span></div>
-              <div class="agstep"><b>Test</b><span id="ag-test"></span></div>
-            </div>
-          </div>
-          <div class="card" style="margin-top:14px">
-            <div class="journey">
-              <h3>Build journey</h3>
-              <div id="journey"><div class="jrow">Started from the class maze — reached the flag ✓</div></div>
-            </div>
-            <div class="honest"><b>Rules, not AI, inside the maze.</b> The walls cannot learn or move — that is what makes it a rule-following app. The AI only builds what the child asks for.</div>
-          </div>
-        </div>
-      </div>
-      <div class="hbar"><i></i></div>
+<main>
+  <header class="top">
+    <div>
+      <p class="kick">A new maze on every visit</p>
+      <h1>The Lantern Maze</h1>
+      <p class="sub">Carry your light to the flag. Three lanterns wait in the far corners: collect them if you want the full three stars.</p>
     </div>
-  </div>
-  <p class="caption">Maze game · MVP mock-up — made in the build labs<br>
-  five fixed mazes · the AI agent is scripted (deterministic) · works offline</p>
+    <div class="goals" aria-label="Stars">
+      <span class="goal" id="g1"><i></i>Reach the flag</span>
+      <span class="goal" id="g2"><i></i><span id="g2t">3 lanterns (0/3)</span></span>
+      <span class="goal" id="g3"><i></i><span id="g3t">Within the step target</span></span>
+    </div>
+  </header>
+
+  <section class="play">
+    <div class="boardwrap">
+      <canvas id="board" tabindex="0" role="application" aria-label="Maze. Move with the arrow keys or W A S D, or swipe. Reach the glowing flag."></canvas>
+      <div class="win" id="win" hidden>
+        <div class="winbox">
+          <div class="stars" id="stars"><i></i><i></i><i></i></div>
+          <h2 id="winTitle">You reached the flag</h2>
+          <p id="winText"></p>
+          <div class="row"><button id="keep">Keep exploring</button><button id="again">New maze, same size</button><button id="next" class="primary">Next maze</button></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="card">
+        <div class="meter">
+          <div><b id="mSteps">0</b><span>steps</span></div>
+          <div><b id="mPar">0</b><span>shortest route</span></div>
+          <div><b id="mTime">0:00</b><span>time</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <label for="diff">Maze size</label>
+        <select id="diff"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Expert</option></select>
+      </div>
+      <div class="card">
+        <label for="code">Maze code</label>
+        <div class="coderow"><input id="code" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Maze code"><button id="load" title="Load this code">Load</button></div>
+        <p class="note" style="margin-top:10px">Share a code to give someone the same maze. Every other visit draws a new one.</p>
+      </div>
+      <div class="card btns"><button id="new">New maze</button><button id="hint">Hint</button></div>
+      <div class="card">
+        <p class="note keysonly">Move with the arrow keys or <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span>. Hold a key to keep walking.</p>
+        <div class="dpad" aria-label="Move">
+          <span class="blank"></span><button data-mv="0,-1" aria-label="Move up">&#9650;</button><span class="blank"></span>
+          <button data-mv="-1,0" aria-label="Move left">&#9664;</button><span class="blank"></span><button data-mv="1,0" aria-label="Move right">&#9654;</button>
+          <span class="blank"></span><button data-mv="0,1" aria-label="Move down">&#9660;</button><span class="blank"></span>
+        </div>
+        <p class="note" style="margin-top:10px">Runs entirely in your browser. Nothing is stored or sent, and progress clears on reload.</p>
+      </div>
+    </aside>
+  </section>
+</main>
+<footer>maze-game &middot; a new maze on every visit &middot; nothing is stored or sent</footer>
+<p id="live" role="status" aria-live="polite" style="position:absolute;left:-9999px"></p>
 
 <script>
 'use strict';
+/* ---------- seeded random: one seed draws one maze, so a maze code replays it ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function freshSeed(){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0];}
 
-/* three hand-designed mazes: # wall · . floor · S start · G goal */
-const MAZES=[
- {name:'Level 1 · the school maze',map:[
-  '#############',
-  '#S..........#',
-  '#.#######.#.#',
-  '#.#.....#.#.#',
-  '#.#.###.#.#.#',
-  '#.#.#...#.#.#',
-  '#.#.#.#####.#',
-  '#...#......G#',
-  '#############']},
- {name:'Level 2 · wall in the corridor',map:[
-  '#############',
-  '#S#.....#...#',
-  '#.#.###.#.#.#',
-  '#.#.#...#.#.#',
-  '#.#.#.###.#.#',
-  '#...#.....#.#',
-  '#.###.#####.#',
-  '#....G......#',
-  '#############']},
- {name:'Level 3 · twisty with dead ends',map:[
-  '#############',
-  '#S....#.....#',
-  '#.###.#.###.#',
-  '#.#.......#.#',
-  '#.#.#####.#.#',
-  '#.#.....#.#.#',
-  '#.#####.#.#.#',
-  '#.....#.#..G#',
-  '#############']},
- {name:'wall in the long top corridor',map:[
-  '#############',
-  '#S.....##...#',
-  '#.#######.#.#',
-  '#.#.....#.#.#',
-  '#.#.###.#.#.#',
-  '#.#.#...#.#.#',
-  '#.#.#.#####.#',
-  '#...#......G#',
-  '#############']},
- {name:'flag in the far corner',map:[
-  '#############',
-  '#S.........G#',
-  '#.#######.#.#',
-  '#.#.....#.#.#',
-  '#.#.###.#.#.#',
-  '#.#.#...#.#.#',
-  '#.#.#.#####.#',
-  '#...#.......#',
-  '#############']}
-];
-
-/* the dictated changes: what each agent loop says and does */
-const CHANGES=[
- {say:'“Put a wall in the long top corridor.”',
-  plan:'A wall at the top corridor still leaves a way through.',
-  edit:'One line of the maze map changes — two cells become walls.',
-  run:'The new maze loads and your player returns to the start.',
-  test:'Now find the other way round. Play it!'},
- {say:'“Make it twisty — add dead ends.”',
-  plan:'Three short dead ends, all on paths you cannot need.',
-  edit:'The map grows six wall cells and one new branch.',
-  run:'Level 3 loads. Same start, same rules.',
-  test:'Dead ends waste steps — remember where they are.'},
- {say:'“Move the flag to the far corner.”',
-  plan:'The flag moves to the far corner, right across the top.',
-  edit:'One cell: the goal marker is placed on the new corner.',
-  run:'The maze reloads with the flag in its new spot.',
-  test:'If the route is impossible, that is a bug — say so!'}
-];
-
-/* which maze each instruction produces, whatever the click order */
-const TARGET={0:3,1:2,2:4};
-
-const boardEl=document.getElementById('board');
-const statusEl=document.getElementById('status');
-let lvl=0, px=1, py=1, steps=0, won=false, busy=false;
-
-function renderBoard(){
-  const m=MAZES[lvl].map;
-  boardEl.innerHTML=m.map((row,y)=>[...row].map((ch,x)=>{
-    if(ch==='S'){px=x;py=y;return '<div class="cell player"></div>';}
-    if(ch==='G')return '<div class="cell g">⚑</div>';
-    return `<div class="cell${ch==='#'?' w':''}"></div>`;
-  }).join('')).join('');
-  steps=0; won=false;
-  statusEl.textContent='Reach the flag.'; statusEl.classList.remove('win');
-  document.getElementById('lvlname').textContent=MAZES[lvl].name;
-}
-function placePlayer(){
-  const cells=boardEl.querySelectorAll('.cell');
-  cells[py*13+px].className='cell player';
-}
-function clearPlayer(){
-  const p=boardEl.querySelector('.player'); if(p)p.className='cell';
-}
-function move(dx,dy){
-  if(won||busy)return;
-  const nx=px+dx, ny=py+dy;
-  if(MAZES[lvl].map[ny][nx]==='#')return;
-  clearPlayer(); px=nx; py=ny; placePlayer(); steps++;
-  if(MAZES[lvl].map[ny][nx]==='G'){
-    won=true;
-    statusEl.textContent=`Reached the flag in ${steps} steps!`; statusEl.classList.add('win');
+/* ---------- maze: growing tree (mostly the newest cell, sometimes any) gives long corridors with branching.
+   A few dead ends are then opened into loops, so a wrong turn teaches instead of only punishing ---------- */
+const DIRS=[[0,-1,'n','s'],[1,0,'e','w'],[0,1,'s','n'],[-1,0,'w','e']];
+function generate(cols,rows,rng){
+  const cells=Array.from({length:cols*rows},()=>({n:true,e:true,s:true,w:true,v:false}));
+  const at=(x,y)=>cells[y*cols+x];
+  at(0,0).v=true; const act=[[0,0]];
+  while(act.length){
+    const i=rng()<0.72?act.length-1:Math.floor(rng()*act.length), [x,y]=act[i], opts=[];
+    for(const [dx,dy,a,b] of DIRS){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<cols&&ny<rows&&!at(nx,ny).v)opts.push([nx,ny,a,b]);}
+    if(!opts.length){act.splice(i,1);continue;}
+    const [nx,ny,a,b]=opts[Math.floor(rng()*opts.length)];
+    at(x,y)[a]=false; at(nx,ny)[b]=false; at(nx,ny).v=true; act.push([nx,ny]);
   }
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const c=at(x,y); if(['n','e','s','w'].filter(k=>c[k]).length!==3||rng()>=0.18)continue;
+    const open=DIRS.filter(([dx,dy,a])=>c[a]&&x+dx>=0&&y+dy>=0&&x+dx<cols&&y+dy<rows);
+    if(!open.length)continue;
+    const [dx,dy,a,b]=open[Math.floor(rng()*open.length)];
+    c[a]=false; at(x+dx,y+dy)[b]=false;
+  }
+  return cells;
 }
-document.querySelectorAll('.dpad button[data-mv]').forEach(b=>
-  b.addEventListener('click',()=>move(...b.dataset.mv.split(',').map(Number))));
+/* steps from one cell to every cell */
+function distances(cells,cols,rows,sx,sy){
+  const d=new Int32Array(cols*rows).fill(-1); d[sy*cols+sx]=0; const q=[[sx,sy]];
+  let head=0;
+  while(head<q.length){
+    const [x,y]=q[head++], c=cells[y*cols+x];
+    for(const [dx,dy,a] of DIRS){if(c[a])continue;const nx=x+dx,ny=y+dy;if(d[ny*cols+nx]<0){d[ny*cols+nx]=d[y*cols+x]+1;q.push([nx,ny]);}}
+  }
+  return d;
+}
+
+/* ---------- game state ---------- */
+const DIFFS=[{name:'Easy',cols:9,rows:7},{name:'Medium',cols:13,rows:9},{name:'Hard',cols:17,rows:12},{name:'Expert',cols:21,rows:15}];
+const $=id=>document.getElementById(id);
+const canvas=$('board'), ctx=canvas.getContext('2d');
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G={diff:1,seed:0,cols:0,rows:0,cells:[],start:[0,0],goal:[0,0],lanterns:[],lit:0,par:0,target:0,steps:0,hints:0,
+  px:0,py:0,px0:0,py0:0,cx:0,cy:0,moving:false,stepAt:0,queue:[],visited:new Set(),started:0,ended:0,won:false,bump:null,hintCells:[],hintUntil:0,parts:[],lastFrame:0};
+let dpr=1,cs=20,ox=0,oy=0,W=0,H=0;
+const key=(x,y)=>y*G.cols+x, midX=x=>ox+x*cs+cs/2, midY=y=>oy+y*cs+cs/2;
+
+function layout(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  const touch=matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const availW=canvas.parentElement.clientWidth-24, availH=Math.max(240,Math.min(window.innerHeight-(touch?330:270),600));
+  cs=Math.max(12,Math.floor(Math.min(availW/G.cols,availH/G.rows)));
+  const pad=Math.round(cs*0.55);
+  W=G.cols*cs+pad*2; H=G.rows*cs+pad*2; ox=pad; oy=pad;
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  canvas.style.height=Math.round(canvas.clientWidth*H/W)+'px';
+}
+window.addEventListener('resize',layout);
+
+function build(diff,seed){
+  const d=DIFFS[diff];
+  Object.assign(G,{diff,seed,cols:d.cols,rows:d.rows,start:[0,d.rows-1],goal:[d.cols-1,0],lit:0,steps:0,hints:0,moving:false,won:false,
+    started:0,ended:0,bump:null,hintCells:[],hintUntil:0,parts:[],queue:[],visited:new Set()});
+  G.cells=generate(G.cols,G.rows,mulberry32(seed));
+  G.px=G.px0=G.cx=G.start[0]; G.py=G.py0=G.cy=G.start[1]; G.visited.add(key(G.cx,G.cy));
+  const dg=distances(G.cells,G.cols,G.rows,G.goal[0],G.goal[1]), ds=distances(G.cells,G.cols,G.rows,G.start[0],G.start[1]);
+  /* lanterns sit in dead ends off the shortest route, as far from the start as possible and apart from each other */
+  const isDead=(x,y)=>['n','e','s','w'].filter(k=>G.cells[key(x,y)][k]).length===3;
+  const offRoute=(x,y)=>{const i=key(x,y);return i!==key(...G.start)&&i!==key(...G.goal)&&ds[i]+dg[i]!==G.par;};
+  let pool=[];
+  for(let y=0;y<G.rows;y++)for(let x=0;x<G.cols;x++)if(offRoute(x,y)&&isDead(x,y))pool.push([x,y]);
+  if(pool.length<3){pool=[];for(let y=0;y<G.rows;y++)for(let x=0;x<G.cols;x++)if(offRoute(x,y))pool.push([x,y]);}
+  pool.sort((a,b)=>ds[key(b[0],b[1])]-ds[key(a[0],a[1])]);
+  G.lanterns=[];
+  for(const [x,y] of pool){
+    if(G.lanterns.length===3)break;
+    if(G.lanterns.every(([lx,ly])=>Math.abs(lx-x)+Math.abs(ly-y)>=4))G.lanterns.push([x,y,true]);
+  }
+  for(const [x,y] of pool){if(G.lanterns.length===3)break;if(!G.lanterns.some(([lx,ly])=>lx===x&&ly===y))G.lanterns.push([x,y,true]);}
+  /* the step target is a little longer than the best tour through every lantern, so three stars stay reachable */
+  G.par=dg[key(G.start[0],G.start[1])];
+  const pts=[G.start,...G.lanterns,G.goal], dm=pts.map(([x,y])=>distances(G.cells,G.cols,G.rows,x,y));
+  const idx=G.lanterns.map((_,i)=>i+1); let tour=Infinity;
+  const permute=(a,l)=>{if(l===a.length){let tot=0,from=0;for(const n of a){tot+=dm[from][key(...pts[n])];from=n;}tot+=dm[from][key(...pts[pts.length-1])];if(tot<tour)tour=tot;return;}
+    for(let i=l;i<a.length;i++){[a[l],a[i]]=[a[i],a[l]];permute(a,l+1);[a[l],a[i]]=[a[i],a[l]];}};
+  permute(idx,0);
+  G.target=Math.round((Number.isFinite(tour)?tour:G.par)*1.5)+4;
+
+  $('code').value=codeOf(seed); $('mSteps').textContent='0'; $('mPar').textContent=G.par; $('mTime').textContent='0:00';
+  $('g2t').textContent=G.lanterns.length+' lanterns (0/'+G.lanterns.length+')'; $('g3t').textContent='Within '+G.target+' steps';
+  for(const id of ['g1','g2','g3'])$(id).classList.remove('done');
+  $('win').hidden=true; held.length=0;
+  canvas.setAttribute('aria-label',d.name+' maze, '+G.cols+' by '+G.rows+'. Reach the glowing flag.');
+  layout();
+}
+const codeOf=seed=>seed.toString(36).toUpperCase().padStart(7,'0');
+function newMaze(diff){build(diff===undefined?G.diff:diff,freshSeed());canvas.focus({preventScroll:true});}
+
+/* ---------- movement ---------- */
+const held=[];
+function tryMove(dx,dy){
+  if(G.won)return;
+  if(G.moving){   /* taps during a slide queue up (two at most) instead of being dropped */
+    if(G.queue.length<2)G.queue.push([dx,dy]);
+    return;
+  }
+  const c=G.cells[key(G.cx,G.cy)], side=DIRS.find(d=>d[0]===dx&&d[1]===dy)[2];
+  if(c[side]){G.bump={dx,dy,at:performance.now()};thud();return;}
+  if(!G.started)G.started=performance.now();
+  G.px0=G.px; G.py0=G.py; G.cx+=dx; G.cy+=dy; G.moving=true; G.stepAt=performance.now(); G.steps++; G.visited.add(key(G.cx,G.cy));
+  $('mSteps').textContent=G.steps;
+}
+function arrive(){
+  G.moving=false; G.px=G.cx; G.py=G.cy;
+  const l=G.lanterns.find(l=>l[2]&&l[0]===G.cx&&l[1]===G.cy);
+  if(l){l[2]=false;G.lit++;$('g2t').textContent=G.lanterns.length+' lanterns ('+G.lit+'/'+G.lanterns.length+')';
+    if(G.lit===G.lanterns.length)$('g2').classList.add('done');chime([660,880]);
+    $('live').textContent='Lantern collected. '+G.lit+' of '+G.lanterns.length+'.';}
+  if(G.cx===G.goal[0]&&G.cy===G.goal[1]){win();return;}
+  if(G.queue.length){const n=G.queue.shift();tryMove(n[0],n[1]);}
+}
+function pathFrom(x,y){
+  const d=distances(G.cells,G.cols,G.rows,G.goal[0],G.goal[1]), out=[]; let x0=x,y0=y;
+  while(d[key(x0,y0)]>0){for(const [dx,dy,a] of DIRS){if(!G.cells[key(x0,y0)][a]&&d[key(x0+dx,y0+dy)]===d[key(x0,y0)]-1){x0+=dx;y0+=dy;break;}}out.push([x0,y0]);}
+  return out;
+}
+function hint(){
+  if(G.won)return;
+  G.hints++; G.hintCells=pathFrom(G.cx,G.cy).slice(0,5); G.hintUntil=performance.now()+1800;
+  $('live').textContent='Hint shown: the next few steps glow.';
+}
+function win(){
+  const left=G.lanterns.length-G.lit;      /* stepping on the flag with lanterns still out must not end the run */
+  const onTarget=G.steps<=G.target, stars=1+(left===0?1:0)+(onTarget?1:0), t0=G.started;
+  const first=!G.won;
+  G.won=true; held.length=0; G.queue.length=0; G.parts=[];
+  $('g1').classList.add('done'); if(onTarget)$('g3').classList.add('done');
+  const t=Math.round((performance.now()-t0)/1000);
+  $('winText').textContent=G.steps+' steps (shortest route '+G.par+') in '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+    +(G.hints?', '+G.hints+' hint'+(G.hints>1?'s':'')+' used':'')
+    +(left?'. '+left+' lantern'+(left>1?'s':'')+' still waiting: leave now for '+stars+' star'+(stars>1?'s':'')+', or go back for all three.':'.');
+  $('winTitle').textContent=left?'You reached the flag':stars===3?'Three stars. Flawless.':stars===2?'Two stars. Well walked.':'You found the flag';
+  [...$('stars').children].forEach((el,i)=>el.classList.toggle('on',i<stars));
+  $('keep').hidden=left===0;
+  if(first&&!REDUCED){const fx=midX(G.goal[0]),fy=midY(G.goal[1]);
+    for(let i=0;i<90;i++){const a=Math.random()*Math.PI*2,v=1.5+Math.random()*4.5;
+      G.parts.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,life:1,c:['#ffe3a3','#f2b45c','#8fd6e4','#fff'][i%4],r:1.5+Math.random()*2.5});}}
+  if(first)chime([523,659,784,1047]);
+  $('live').textContent=left?'You reached the flag. '+left+' lanterns still waiting.':'You reached the flag. '+stars+' of 3 stars.';
+  setTimeout(()=>{$('win').hidden=false;$('keep').hidden?$('next').focus({preventScroll:true}):$('keep').focus({preventScroll:true});},REDUCED?0:(first?900:250));
+}
+
+/* ---------- sound: tiny synthesised notes, created on the first key or tap ---------- */
+let ac=null,lastThud=0;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ac=null;}}if(ac&&ac.state==='suspended')ac.resume();return ac;}
+function tone(freq,at,dur,vol,type){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+at;
+  o.type=type||'triangle';o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+dur+0.02);}
+function chime(notes){notes.forEach((f,i)=>tone(f,i*0.09,0.28,0.09));}
+function thud(){const n=performance.now();if(n-lastThud<120)return;lastThud=n;tone(110,0,0.09,0.08,'sine');}
+
+/* ---------- drawing ---------- */
+function glow(x,y,r,rgb,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+function walls(){
+  const t=Math.max(4,cs*0.16),h=t/2,depth=Math.max(2,t*0.36), rects=[];
+  for(let y=0;y<G.rows;y++)for(let x=0;x<G.cols;x++){
+    const c=G.cells[key(x,y)],px=ox+x*cs,py=oy+y*cs;
+    if(c.n)rects.push([px-h,py-h,cs+t,t]); if(c.w)rects.push([px-h,py-h,t,cs+t]);
+    if(x===G.cols-1&&c.e)rects.push([px+cs-h,py-h,t,cs+t]); if(y===G.rows-1&&c.s)rects.push([px-h,py+cs-h,cs+t,t]);
+  }
+  /* extruded look: dropped shadow, dark side, lit top face, a highlight along its upper edge */
+  ctx.fillStyle='rgba(4,9,14,.55)'; for(const [x,y,w,hh] of rects)ctx.fillRect(x,y+depth,w,hh);
+  ctx.fillStyle='#1d2f3f'; for(const [x,y,w,hh] of rects)ctx.fillRect(x,y,w,hh);
+  ctx.fillStyle='#334f66'; for(const [x,y,w,hh] of rects)ctx.fillRect(x,y,w,hh-depth);
+  ctx.fillStyle='rgba(178,214,236,.34)'; for(const [x,y,w] of rects)ctx.fillRect(x,y,w,1.5);
+}
+function draw(now){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#16232f'); bg.addColorStop(1,'#0d1620'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  const pulse=REDUCED?0:Math.sin(now/420)*cs*0.12;
+
+  /* the player slides from cell to cell */
+  if(G.moving){
+    const p=Math.min(1,(now-G.stepAt)/(REDUCED?1:78));
+    G.px=G.px0+(G.cx-G.px0)*p; G.py=G.py0+(G.cy-G.py0)*p;
+    if(p>=1)arrive();
+  }
+  const pxx=midX(G.px),pyy=midY(G.py);
+
+  /* light: the lantern you carry, the flag, the lanterns still waiting */
+  ctx.globalCompositeOperation='lighter';
+  glow(pxx,pyy,cs*4.6,'255,170,80',0.30);
+  glow(midX(G.goal[0]),midY(G.goal[1]),cs*2.4+pulse,'120,214,228',0.30);
+  for(const [x,y,on] of G.lanterns)if(on)glow(midX(x),midY(y),cs*1.5+pulse,'255,205,110',0.30);
+  ctx.globalCompositeOperation='source-over';
+
+  /* breadcrumbs on every cell you have entered */
+  ctx.fillStyle='rgba(255,205,130,.26)';
+  for(const i of G.visited){const x=i%G.cols,y=(i-x)/G.cols;ctx.beginPath();ctx.arc(midX(x),midY(y),Math.max(1.5,cs*0.09),0,7);ctx.fill();}
+
+  if(now<G.hintUntil){const a=0.55+0.4*Math.sin(now/110);ctx.fillStyle='rgba(143,214,228,'+a+')';
+    G.hintCells.forEach(([x,y],i)=>{ctx.beginPath();ctx.arc(midX(x),midY(y),cs*0.24*(1-i*0.1),0,7);ctx.fill();});}
+
+  walls();
+
+  /* the exit: a flag on a pole, waving in the teal glow */
+  {const fx=midX(G.goal[0]),fy=midY(G.goal[1]),px=fx-cs*0.13,top=fy-cs*0.4,foot=fy+cs*0.36,wave=REDUCED?0:Math.sin(now/300)*cs*0.035;
+   ctx.fillStyle='rgba(3,8,13,.5)';ctx.beginPath();ctx.ellipse(px,fy+cs*0.42,cs*0.3,cs*0.1,0,0,7);ctx.fill();
+   ctx.strokeStyle='#0b141c';ctx.lineWidth=cs*0.15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,foot);ctx.stroke();
+   ctx.strokeStyle='#eefcff';ctx.lineWidth=cs*0.07;ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,foot);ctx.stroke();
+   const g=ctx.createLinearGradient(px,0,px+cs*0.62,0);g.addColorStop(0,'#d8fbff');g.addColorStop(1,'#37a9c2');ctx.fillStyle=g;
+   ctx.strokeStyle='#0b141c';ctx.lineWidth=Math.max(1,cs*0.05);ctx.beginPath();
+   ctx.moveTo(px,top);ctx.quadraticCurveTo(px+cs*0.32,top+cs*0.05+wave,px+cs*0.62,top+cs*0.1-wave);
+   ctx.lineTo(px,top+cs*0.34);ctx.closePath();ctx.fill();ctx.stroke();}
+
+  for(const [x,y,on] of G.lanterns)if(on){const lx=midX(x),ly=midY(y);
+    ctx.fillStyle='#5a3b26';ctx.fillRect(lx-cs*0.13,ly-cs*0.3,cs*0.26,cs*0.06);
+    ctx.fillStyle='#ffcf7a';ctx.strokeStyle='#c98a3a';ctx.lineWidth=Math.max(1,cs*0.05);
+    ctx.beginPath();ctx.ellipse(lx,ly,cs*0.17,cs*0.22,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(lx-cs*0.05,ly-cs*0.07,cs*0.05,0,7);ctx.fill();}
+
+  /* the player: a small light bearer */
+  {let bx=0,by=0;if(G.bump){const k=(now-G.bump.at)/160;if(k<1){const s=Math.sin(k*Math.PI)*cs*0.14;bx=G.bump.dx*s;by=G.bump.dy*s;}else G.bump=null;}
+   const x=pxx+bx,y=pyy+by,r=cs*0.3;
+   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+r*0.9,r*0.9,r*0.4,0,0,7);ctx.fill();
+   ctx.fillStyle='#b4552d';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+   const g=ctx.createRadialGradient(x-r*0.3,y-r*0.3,0,x,y,r);g.addColorStop(0,'#fffdf5');g.addColorStop(1,'#ffd98a');ctx.fillStyle=g;
+   ctx.beginPath();ctx.arc(x,y,r*0.68,0,7);ctx.fill();}
+
+  /* win burst */
+  if(G.parts.length){const dt=Math.min(0.05,(now-(G.lastFrame||now))/1000);
+    G.parts=G.parts.filter(p=>p.life>0);
+    for(const p of G.parts){p.vy+=9*dt;p.x+=p.vx*dt*40;p.y+=p.vy*dt*40;p.life-=dt*0.8;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
+    ctx.globalAlpha=1;}
+  G.lastFrame=now;
+}
+function frame(now){
+  if(G.started&&!G.won){const s=Math.floor((now-G.started)/1000);$('mTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  if(held.length&&!G.moving)tryMove(held[held.length-1][0],held[held.length-1][1]);
+  draw(now); requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0],W:[0,-1],A:[-1,0],S:[0,1],D:[1,0]};
 document.addEventListener('keydown',e=>{
-  const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-  if(mv){e.preventDefault();move(...mv);}
+  if(e.target.closest('input,select'))return;
+  const m=KEYS[e.key]; if(!m)return; e.preventDefault(); audio();
+  if(!held.some(h=>h[0]===m[0]&&h[1]===m[1]))held.push(m);
+  tryMove(m[0],m[1]);   /* at once: a tap shorter than one frame must still count */
 });
+document.addEventListener('keyup',e=>{const m=KEYS[e.key];if(!m)return;const i=held.findIndex(h=>h[0]===m[0]&&h[1]===m[1]);if(i>=0)held.splice(i,1);});
+window.addEventListener('blur',()=>held.length=0);
 
-/* the agent loop: plan → edit → run → test, then the change lands */
-function runChange(i){
-  if(busy)return; busy=true;
-  const c=CHANGES[i];
-  const ids=['plan','edit','run','test'].map(k=>document.getElementById('ag-'+k));
-  ids.forEach(el=>{el.textContent='';el.parentElement.classList.remove('show');});
-  const texts=[c.plan,c.edit,c.run,c.test];
-  texts.forEach((t,k)=>setTimeout(()=>{
-    ids[k].textContent=t;
-    ids[k].parentElement.classList.add('show');
-  },k*700));
-  setTimeout(()=>{
-    lvl=TARGET[i];
-    renderBoard();
-    busy=false;
-  },texts.length*700+200);
-  const chip=document.querySelector(`.chip[data-chg="${i}"]`);
-  chip.disabled=true;
-  const j=document.createElement('div');
-  j.className='jrow';
-  j.innerHTML=`<span class="n">${document.querySelectorAll('#journey .jrow').length}</span>${c.say} → <b>built &amp; tested ✓</b>`;
-  document.getElementById('journey').appendChild(j);
-}
-document.querySelectorAll('.chip').forEach(b=>
-  b.addEventListener('click',()=>runChange(Number(b.dataset.chg))));
-
-/* start over: back to level 1, fresh journey */
-document.getElementById('reset').addEventListener('click',()=>{
-  lvl=0; renderBoard();
-  document.querySelectorAll('.chip').forEach(b=>b.disabled=false);
-  document.querySelectorAll('.agstep').forEach(el=>{el.classList.remove('show');el.querySelector('span').textContent='';});
-  document.getElementById('journey').innerHTML='<div class="jrow">Started from the class maze — reached the flag ✓</div>';
+/* touch and mouse: a swipe walks one cell, a drag keeps walking */
+let anchor=null;
+canvas.addEventListener('pointerdown',e=>{audio();canvas.setPointerCapture(e.pointerId);anchor=[e.clientX,e.clientY];});
+canvas.addEventListener('pointermove',e=>{
+  if(!anchor||G.won)return; const dx=e.clientX-anchor[0],dy=e.clientY-anchor[1],reach=Math.max(26,cs*0.9);
+  if(Math.abs(dx)<reach&&Math.abs(dy)<reach)return;
+  const sideways=Math.abs(dx)>Math.abs(dy);
+  tryMove(sideways?Math.sign(dx):0,sideways?0:Math.sign(dy)); anchor=[e.clientX,e.clientY];
 });
+const release=()=>{anchor=null;};
+canvas.addEventListener('pointerup',release); canvas.addEventListener('pointercancel',release);
 
-renderBoard();
+document.querySelectorAll('.dpad button').forEach(b=>b.addEventListener('click',()=>{audio();const [dx,dy]=b.dataset.mv.split(',').map(Number);tryMove(dx,dy);}));
+$('new').addEventListener('click',()=>newMaze());
+$('again').addEventListener('click',()=>newMaze());
+$('keep').addEventListener('click',()=>{$('win').hidden=true;G.won=false;canvas.focus({preventScroll:true});});
+$('next').addEventListener('click',()=>newMaze(Math.min(DIFFS.length-1,G.diff+1)));
+$('hint').addEventListener('click',hint);
+$('diff').addEventListener('change',e=>newMaze(+e.target.value));
+function loadCode(){const v=$('code').value.trim().toLowerCase(),n=parseInt(v,36);
+  if(!/^[0-9a-z]{1,7}$/.test(v)||!Number.isFinite(n)){$('live').textContent='That is not a maze code.';return;}
+  build(G.diff,n);canvas.focus({preventScroll:true});}
+$('load').addEventListener('click',loadCode);
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')loadCode();});
+
+build(G.diff,freshSeed());
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
