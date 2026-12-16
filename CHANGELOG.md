@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-17
+
+### Fixed
+
+- About page: blood oxygen, blood pressure and heart-rate variability are now described as research that aims at medical grade; the FDA clearances are tied to pulse rate and breathing rate, as the FDA record lists them
+- Primer: the step list now matches the five steps in Figure 2, the blood oxygen paper is named, the flicker explanation is corrected, and research-stage readings no longer carry the green pill
+- Projects page: the Lantern Maze card says "flag", as the app does
+
+### Changed
+
+- About page: "20 peer-reviewed publications" plus patents and thesis replaces "20+", the clinical decision support pill is removed, federated learning is marked as planned, and the unverified startup advisor line is deleted
+- App footers read "made by Nick"
+- Page descriptions for the Projects and Publications pages are rewritten
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
@@ -29,7 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.0.0] - 2026-11-04
 
-First personalized release of the al-folio v1.x starter — Nick Chin's personal academic site.
+First personalized release of the al-folio v1.x starter: Nick Chin's personal academic site.
 
 ### Added
 

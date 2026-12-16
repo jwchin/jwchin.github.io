@@ -558,7 +558,10 @@
 
       <section>
         <h2><span>02</span>From colour to a number</h2>
-        <p>The change is tiny, so no single pixel is trustworthy. The method works by averaging, filtering, and counting.</p>
+        <p>
+          The change is tiny, so no single pixel is trustworthy. The method works by finding skin, averaging colour, filtering, counting and
+          reporting.
+        </p>
 
         <figure>
           <svg viewBox="0 0 660 176" role="img" aria-labelledby="f2t">
@@ -774,6 +777,7 @@
           <li>
             <strong>Read the rhythm.</strong> The strongest rhythm in a window of a few seconds, or the count of the peaks, gives the heart rate.
           </li>
+          <li><strong>Report the rate.</strong> The heart rate goes to the screen as beats per minute, rounded to a whole number.</li>
         </ol>
       </section>
 
@@ -825,12 +829,15 @@
           <div>
             <h3>Heart rate</h3>
             <span class="pill ok">Routine</span>
-            <p>The most robust reading. Good light and a still face are all it needs.</p>
+            <p>The most robust reading, and the one behind our FDA clearances. Good light and a still face are all it needs.</p>
           </div>
           <div>
             <h3>Breathing rate</h3>
             <span class="pill ok">Routine</span>
-            <p>The head moves with each breath, and the pulse grows and shrinks with it.</p>
+            <p>
+              The head moves with each breath, and the pulse grows and shrinks with it. Covered by our FDA clearances, with no paper of mine on this
+              site.
+            </p>
           </div>
           <div>
             <h3>Heart rate variability</h3>
@@ -839,18 +846,19 @@
           </div>
           <div>
             <h3>Blood oxygen</h3>
-            <span class="pill ok">Emerging</span>
+            <span class="pill warn">Emerging</span>
             <p>Pulse strength across colour channels gives an estimate, with no finger clip.</p>
           </div>
           <div>
             <h3>Blood pressure</h3>
-            <span class="pill ok">Next frontier</span>
+            <span class="pill warn">Next frontier</span>
             <p>The pulse shape and timing carry the information. Trust is the hard part.</p>
           </div>
         </div>
         <p class="after">
-          I wrote more about the last two in my papers on
-          <a href="/publications/">remote blood pressure estimation</a> and contactless monitoring in hospital patients.
+          I wrote more about these in my papers on
+          <a href="/publications/">remote blood pressure estimation</a>, contactless blood oxygen estimation and contactless monitoring in hospital
+          patients.
         </p>
       </section>
 
@@ -865,7 +873,8 @@
           <li>
             <b>Light</b
             ><span
-              >Dim light weakens the signal. Indoor lights flicker at mains frequency, and that flicker sits close to the range of pulse rates.</span
+              >Dim light weakens the signal. Indoor lights flicker far above the range of pulse rates, but a camera that samples about 30 times a
+              second can fold that flicker down into it.</span
             >
           </li>
           <li><b>Compression</b><span>Video compression is built to discard exactly this kind of faint, repeating colour change.</span></li>
