@@ -28,20 +28,20 @@ latest_posts:
 
 <link rel="stylesheet" href="{{ '/assets/publications.css' | relative_url }}">
 
-I build medical-grade vital-sign sensing that needs no contact: heart rate, heart-rate variability, blood oxygen and blood pressure, read from an ordinary camera. I am Co-Founder & CTO of [PanopticAI](https://panoptic.ai/), a Hong Kong startup developing camera-based monitoring software as a medical device.
+I build contactless vital-sign sensing that aims at medical grade. Heart rate and breathing rate, read from an ordinary camera, are FDA-cleared. Heart-rate variability, blood oxygen and blood pressure are still research. I am Co-Founder & CTO of [PanopticAI](https://panoptic.ai/), a Hong Kong startup developing camera-based monitoring software as a medical device.
 
-My research sits where computer vision meets clinical measurement. The question that runs through it is practical: can a camera be trusted the way a ward monitor is trusted? Answering it has taken me from deep-learning models to two FDA 510(k) clearances and into emergency departments. I enjoy working across the academic and clinical worlds, and I stay involved through PhD co-supervision and clinical collaboration.
+My research sits where computer vision meets clinical measurement. The question that runs through it is practical: can a camera be trusted the way a ward monitor is trusted? Answering it has taken me from deep-learning models to two FDA 510(k) clearances for pulse rate and breathing rate, and into emergency departments. I enjoy working across the academic and clinical worlds, and I stay involved through PhD co-supervision and clinical collaboration.
 
 ## Research, funding and teaching at a glance
 
-| Area        | Evidence                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Research    | 20+ peer-reviewed publications, 9 as first or co-first author. h-index 12 and 560 citations (Google Scholar, December 2026).                                             |
-| Funding     | Principal Investigator of an HK$19M ITC RAISe+ scheme (PanopticAI with HKUST). Proposal author and technical lead for about HK$8.7M across 15+ awards.                   |
-| Translation | Two FDA 510(k) Class II clearances (K240890, K260066). One granted US patent (12,555,407) and three applications pending.                                                |
-| Clinical    | 5 clinical-trial datasets across five sites in Hong Kong and Singapore, and 2 clearance datasets with over 2,000 subjects. Partnerships with clinicians at HKU and CUHK. |
-| Teaching    | Former part-time Lecturer at HKUST (2022 to 2024). Overall teaching rating 4.2 out of 5.                                                                                 |
-| Mentorship  | Co-supervisor of a PhD student at DT4Health, King's College London (KCL). 15+ researchers and trainees supervised at PanopticAI.                                         |
+| Area        | Evidence                                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Research    | 20 peer-reviewed publications, 9 as first or co-first author, plus one granted US patent, three applications pending and a PhD thesis. h-index 12 and 560 citations (Google Scholar, December 2026). |
+| Funding     | Principal Investigator of an HK$19M ITC RAISe+ scheme (PanopticAI with HKUST). Proposal author and technical lead for about HK$8.7M across 15+ awards.                                               |
+| Translation | Two FDA 510(k) Class II clearances (K240890, K260066). One granted US patent (12,555,407) and three applications pending.                                                                            |
+| Clinical    | 5 clinical-trial datasets across five sites in Hong Kong and Singapore, and 2 clearance datasets with over 2,000 subjects. Partnerships with clinicians at HKU and CUHK.                             |
+| Teaching    | Former part-time Lecturer at HKUST (2022 to 2024). Overall teaching rating 4.2 out of 5.                                                                                                             |
+| Mentorship  | Co-supervisor of a PhD student at DT4Health, King's College London (KCL). 15+ researchers and trainees supervised at PanopticAI.                                                                     |
 
 ## Research
 
@@ -49,7 +49,7 @@ Three threads, one goal: physiological signals you can trust, without touching t
 
 ### Camera vital signs
 
-Remote photoplethysmography (rPPG) reads the pulse from tiny colour changes in facial video. My work strengthens the signal where it is weakest: facial surface orientation, image enhancement in low light, exposure control, and robust heart-rate variability from facial recordings. The same pipeline extends from pulse rate to blood oxygen and, with transfer learning, to blood pressure.
+Remote photoplethysmography (rPPG) reads the pulse from tiny colour changes in facial video. My work strengthens the signal where it is weakest: facial surface orientation, image enhancement in low light, exposure control, and robust heart-rate variability from facial recordings. The same pipeline extends from pulse rate towards blood oxygen and blood pressure. Both are still research topics, not cleared readings.
 
 ### Thermal screening
 
@@ -67,9 +67,8 @@ Over the next two to three years I want camera-based vital signs to move from si
   <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Remote photoplethysmography (rPPG)</span>
   <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Contactless physiological monitoring</span>
   <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Clinical validation</span>
-  <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Federated learning in clinical environments</span>
-  <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">AI-driven clinical decision support</span>
-  <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Medical device regulatory science</span>
+  <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Federated learning (planned)</span>
+    <span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;color:inherit">Medical device regulatory science</span>
 </div>
 
 Start with the [publications]({{ '/publications/' | relative_url }}) page, where four papers are marked as selected.
@@ -90,7 +89,6 @@ At PanopticAI I lead an 8-person research team and have supervised more than 15 
 - Two FDA 510(k) Class II clearances (2024, 2026), with the software among the first registered as Software as a Medical Device in Hong Kong (2025).
 - Bioengineering Best Paper Award (2026) and Forbes Asia 100 to Watch (2023 to 2024).
 - Four invited talks, including the HKSTP and HKMA Biomedical Technologies Talk Series (2024), the AAMI Exchange in Cleveland (2019) and an EMSD keynote (2018).
-- Technical advisor to student startup teams at HKU (TEC iDendron) and HKUST (Entrepreneurship Center).
 
 ## Education
 

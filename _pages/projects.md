@@ -2,7 +2,7 @@
 layout: page
 permalink: /projects/
 title: projects
-description: an illustrated primer on my research, plus apps and side projects I have built for fun.
+description: An illustrated primer on my camera-based vital-sign research, plus apps and side projects I have built for fun.
 nav: true
 nav_order: 3
 # keep the last lines clear of the fixed footer (config footer_fixed: true)
@@ -224,7 +224,7 @@ _styles: >-
       <span class="project-tag">Game</span>
       <h3 class="project-title"><a href="{{ '/apps/maze-game/' | relative_url }}">Lantern Maze</a></h3>
       <p class="project-desc">
-        A new maze on every visit. Carry your light to the gate, collect three lanterns, and share the maze code.
+        A new maze on every visit. Carry your light to the flag, collect three lanterns, and share the maze code.
       </p>
       <a class="project-open" href="{{ '/apps/maze-game/' | relative_url }}">Open app →</a>
     </div>
