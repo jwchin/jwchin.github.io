@@ -28,20 +28,20 @@ latest_posts:
 
 <link rel="stylesheet" href="{{ '/assets/publications.css' | relative_url }}">
 
-I build contactless vital-sign sensing that aims at medical grade. Heart rate and breathing rate, read from an ordinary camera, are FDA-cleared. Heart-rate variability, blood oxygen and blood pressure are still research. I am Co-Founder & CTO of [PanopticAI](https://panoptic.ai/), a Hong Kong startup developing camera-based monitoring software as a medical device.
+I build contactless vital-sign sensing that aims at medical grade. Heart rate and breathing rate, read from an ordinary camera, are FDA-cleared. Blood oxygen and blood pressure are still research. I am Co-Founder & CTO of [PanopticAI](https://panoptic.ai/), a Hong Kong startup developing camera-based monitoring software as a medical device.
 
 My research sits where computer vision meets clinical measurement. The question that runs through it is practical: can a camera be trusted the way a ward monitor is trusted? Answering it has taken me from deep-learning models to two FDA 510(k) clearances for pulse rate and breathing rate, and into emergency departments. I enjoy working across the academic and clinical worlds, and I stay involved through PhD co-supervision and clinical collaboration.
 
 ## Research, funding and teaching at a glance
 
-| Area        | Evidence                                                                                                                                                                                             |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Research    | 20 peer-reviewed publications, 9 as first or co-first author, plus one granted US patent, three applications pending and a PhD thesis. h-index 12 and 560 citations (Google Scholar, December 2026). |
-| Funding     | Principal Investigator of an HK$19M ITC RAISe+ scheme (PanopticAI with HKUST). Proposal author and technical lead for about HK$8.7M across 15+ awards.                                               |
-| Translation | Two FDA 510(k) Class II clearances (K240890, K260066). One granted US patent (12,555,407) and three applications pending.                                                                            |
-| Clinical    | 5 clinical-trial datasets across five sites in Hong Kong and Singapore, and 2 clearance datasets with over 2,000 subjects. Partnerships with clinicians at HKU and CUHK.                             |
-| Teaching    | Former part-time Lecturer at HKUST (2022 to 2024). Overall teaching rating 4.2 out of 5.                                                                                                             |
-| Mentorship  | Co-supervisor of a PhD student at DT4Health, King's College London (KCL). 15+ researchers and trainees supervised at PanopticAI.                                                                     |
+| Area        | Evidence                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Research    | 20+ publications, including peer-reviewed papers, patents and a PhD thesis. h-index 12 and 560+ citations (Google Scholar, December 2026).                                           |
+| Funding     | Principal Investigator of an HK$19M ITC RAISe+ scheme (PanopticAI with HKUST). Proposal author and technical lead for about HK$8.7M across 15+ awards.                               |
+| Translation | Two FDA 510(k) Class II clearances. One granted US patent and several patent applications pending.                                                                                   |
+| Clinical    | 5 clinical-trial datasets across five sites in Hong Kong and Singapore, and 2 clearance datasets, with thousands of subjects in total. Partnerships with clinicians at HKU and CUHK. |
+| Teaching    | Former part-time Lecturer at HKUST (2022 to 2024). Overall teaching rating 4.2 out of 5.                                                                                             |
+| Mentorship  | Co-supervisor of a PhD student at DT4Health, King's College London (KCL). 15+ research assistants, researchers and engineers supervised at PanopticAI.                               |
 
 ## Research
 
@@ -80,9 +80,11 @@ I taught two undergraduate courses at HKUST over five semesters, as a part-time 
 - **IEDA2100S Computing in Industrial Applications**: industrial automation with electro-pneumatic systems. I redesigned the curriculum and the labs.
 - **IEDA3130 Ergonomics and Safety Management**: teaching rating 4.56 out of 5 in Fall 2023, against an overall rating of 4.2.
 
+In total, I taught more than 100 undergraduate students.
+
 Earlier, as a teaching assistant during my PhD (2016 to 2021), I supported both courses and received two Teaching Assistant Excellence Awards (2016, 2017).
 
-At PanopticAI I lead an 8-person research team and have supervised more than 15 researchers and postgraduate trainees. Mentees have gone on to first-author papers at WACV 2025, ICMI 2025 and BSPC 2025, and the 2026 Bioengineering Best Paper Award. I am co-supervising a PhD student at King's College London (KCL) from October 2026.
+At PanopticAI I lead an 8-person research team and have supervised undergraduate research assistants and master's and PhD-level researchers, more than 15 in total. Mentees have gone on to first-author papers at WACV 2025, ICMI 2025 and BSPC 2025, and the 2026 Bioengineering Best Paper Award. I am co-supervising a PhD student at King's College London (KCL) from October 2026.
 
 ## Recognition
 

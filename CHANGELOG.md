@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-19
+
+### Added
+
+- Publications page: two papers from the IEEE-EMBS International Conference on Biomedical and Health Informatics (BHI 2026), MPDR-rPPG and Remote Heart Rate Monitoring Using a Surveillance Camera, with initials for co-authors whose full names are not yet published
+- Agent skill `review-mode`, which marks changed copy in red on the local preview for review before a commit
+
+### Changed
+
+- About page: publication and patent counts are stated as "20+" and "several applications pending", without clearance or patent numbers; the subject count reads "thousands of subjects in total"; heart-rate variability is no longer described as still research; blood oxygen and blood pressure are; citations read "560+"; the teaching section states more than 100 undergraduate students taught; supervision is described as undergraduate research assistants and master's and PhD-level researchers
+
 ## [1.3.1] - 2026-12-17
 
 ### Fixed
