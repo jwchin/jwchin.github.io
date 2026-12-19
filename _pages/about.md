@@ -36,7 +36,7 @@ My research sits where computer vision meets clinical measurement. The question 
 
 | Area        | Evidence                                                                                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Research    | 20+ publications, including peer-reviewed papers, patents and a PhD thesis. h-index 12 and 560+ citations (Google Scholar, December 2026).                                           |
+| Research    | 20+ publications, including peer-reviewed papers and patents. h-index 12 and 560+ citations (Google Scholar, December 2026).                                                         |
 | Funding     | Principal Investigator of an HK$19M ITC RAISe+ scheme (PanopticAI with HKUST). Proposal author and technical lead for about HK$8.7M across 15+ awards.                               |
 | Translation | Two FDA 510(k) Class II clearances. One granted US patent and several patent applications pending.                                                                                   |
 | Clinical    | 5 clinical-trial datasets across five sites in Hong Kong and Singapore, and 2 clearance datasets, with thousands of subjects in total. Partnerships with clinicians at HKU and CUHK. |

@@ -2,7 +2,7 @@
 layout: page
 permalink: /publications/
 title: publications
-description: Peer-reviewed publications by Nick CHIN on remote photoplethysmography (rPPG), infrared thermal screening and clinical validation, newest first and searchable.
+description: Publications by Nick CHIN on camera-based health monitoring, remote photoplethysmography (rPPG), infrared thermal screening and clinical validation, newest first and searchable.
 nav: true
 nav_order: 2
 ---
@@ -13,9 +13,9 @@ nav_order: 2
 
 {% include bib_search.liquid %}
 
-My peer-reviewed work, newest first. Most of it asks one question: how far can a camera go towards measuring the body without touching it? Topics run from remote photoplethysmography (rPPG) for heart rate, heart-rate variability, blood oxygen and blood pressure, through infrared thermal screening, to clinical validation in hospitals.
-
 <link rel="stylesheet" href="{{ '/assets/publications.css' | relative_url }}">
+
+20+ publications, including peer-reviewed papers and patents.
 
 <div class="publications">
 
