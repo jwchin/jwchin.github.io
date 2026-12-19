@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-19
+
+### Added
+
+- Publications page: five patents that have a public record, one granted US patent and four published applications, listed by title and inventor with no patent numbers
+
+### Changed
+
+- Publications page: the intro paragraph is removed and the page description reads "Publications by Nick CHIN on camera-based health monitoring, remote photoplethysmography (rPPG), infrared thermal screening and clinical validation, newest first and searchable." A single line reads "20+ publications, including peer-reviewed papers and patents."
+- About page: the Research row reads "20+ publications, including peer-reviewed papers and patents."
+
 ## [1.4.0] - 2026-12-19
 
 ### Added
